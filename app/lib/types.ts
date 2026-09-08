@@ -663,23 +663,29 @@ export interface AuditShareholderDetail {
 
 /** جرد مع تفصيل النصيب — مستخدم في التقارير الشاملة */
 export interface AuditReportDto {
-  auditId:              number;
-  auditName:            string;
+  // ID — يدعم id (الجديد) و auditId (القديم)
+  id?:                  number;
+  auditId?:             number;
+  // الاسم — يدعم name (الجديد) و auditName (القديم)
+  name?:                string;
+  auditName?:           string;
   fromDate:             string;
   closedAt?:            string | null;
   // حقل الحالة — يدعم الشكل القديم (status) والجديد (isClosed)
   status?:              UnitAuditStatus;
-  isClosed?:            boolean;        // الحقل الجديد من الباك
+  isClosed?:            boolean;
   // إجمالي المصاريف — يدعم الاسمين
   totalExpenses?:       number;
-  totalAuditExpenses?:  number;         // الحقل الجديد من الباك
+  totalAuditExpenses?:  number;
   // تفصيل نصيب المساهم (تقرير المساهم) — الشكل الجديد
-  shareholderAuditShare?: number | null;  // نصيب المساهم
-  shareholderAuditPaid?:  number | null;  // دفع
-  shareholderAuditDebt?:  number | null;  // متبقي
+  shareholderAuditShare?: number | null;
+  shareholderAuditPaid?:  number | null;
+  shareholderAuditDebt?:  number | null;
   // الشكل القديم كـ fallback
   shareholderShare?:    AuditShareholderDetail | null;
-  shareholderBreakdown?: AuditShareholderDetail[] | null;   // تقرير المشروع
+  // توزيع المساهمين (تقرير المشروع) — يدعم الاسمين
+  shareholderShares?:   AuditShareholderDetail[] | null;   // الاسم الفعلي
+  shareholderBreakdown?: AuditShareholderDetail[] | null;  // fallback قديم
 }
 
 export interface AuditsSummaryDto {
@@ -752,6 +758,8 @@ export interface ProjectComprehensiveReportDto {
   financialTransactions?: FinanceDto[] | null;
   apartments?:            ApartmentDto[] | null;
   contractFolders?:       ContractFolderDto[] | null;  // فولدرات بداخلها files[]
-  unitAudits?:            AuditReportDto[] | null;
+  // الجرود — يدعم الاسمين
+  audits?:                AuditReportDto[] | null;     // الاسم الجديد الفعلي من الـ API
+  unitAudits?:            AuditReportDto[] | null;     // fallback قديم
   auditsSummary?:         AuditsSummaryDto | null;
 }
