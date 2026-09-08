@@ -29,7 +29,6 @@ export default function RegisterPage() {
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
-    // Clear field error on change
     if (errors[name as keyof typeof errors]) {
       setErrors((p) => ({ ...p, [name]: "" }));
     }
@@ -64,7 +63,6 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      // Check duplicate nationalId first
       const existing = await api.shareholders.list();
       const duplicate = existing.find(
         (s) => s.nationalId?.trim() === form.nationalId.trim()
@@ -84,7 +82,6 @@ export default function RegisterPage() {
 
       setCreatedName(shareholder.fullName ?? form.fullName);
 
-      // Auto login after register
       setAuthUser({
         id: shareholder.id,
         name: shareholder.fullName ?? form.fullName,
@@ -262,7 +259,6 @@ export default function RegisterPage() {
   );
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function inputClass(hasError: boolean) {
   return [

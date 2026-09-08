@@ -24,7 +24,6 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
   const [theme, setTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
-  // Read from localStorage on mount
   useEffect(() => {
     const saved = localStorage.getItem("theme") as Theme | null;
     const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -54,7 +53,6 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
     });
   }
 
-  // Avoid flash — render children immediately, theme applied via class
   return (
     <ThemeContext.Provider value={{ theme, toggle, isDark: theme === "dark" }}>
       <div style={{ visibility: mounted ? "visible" : "hidden" }}>

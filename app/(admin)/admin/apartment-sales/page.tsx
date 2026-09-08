@@ -50,18 +50,15 @@ export default function ApartmentSalesPage() {
   const [filterUnit,  setFilterUnit]  = useState("");
   const [search,      setSearch]      = useState("");
 
-  /* add sale modal */
   const [showAdd,     setShowAdd]     = useState(false);
   const [form,        setForm]        = useState({ ...EMPTY_FORM });
   const [saving,      setSaving]      = useState(false);
   const [formErr,     setFormErr]     = useState("");
 
-  /* unit → apartments (for selector) */
   const [selUnitId,   setSelUnitId]   = useState("");
   const [apartments,  setApartments]  = useState<ApartmentDto[]>([]);
   const [aptsLoading, setAptsLoading] = useState(false);
 
-  /* pay installment modal */
   const [payTarget,   setPayTarget]   = useState<ApartmentSaleInstallmentDto | null>(null);
   const [payNotes,    setPayNotes]    = useState("");
   const [paySaving,   setPaySaving]   = useState(false);
@@ -77,7 +74,6 @@ export default function ApartmentSalesPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  /* load apartments when unit selected in form */
   useEffect(() => {
     if (!selUnitId) { setApartments([]); return; }
     setAptsLoading(true);
@@ -87,19 +83,16 @@ export default function ApartmentSalesPage() {
       .finally(() => setAptsLoading(false));
   }, [selUnitId]);
 
-  /* IDs الشقق اللي ليها صفقة بيع مسجلة بالفعل */
   const soldApartmentIds = useMemo(
     () => new Set(sales.map(s => s.apartmentId)),
     [sales]
   );
 
-  /* الشقق المتاحة فقط (تستبعد أي شقة مباعة بالفعل) داخل الوحدة المختارة */
   const availableApartments = useMemo(
     () => apartments.filter(a => !soldApartmentIds.has(a.id)),
     [apartments, soldApartmentIds]
   );
 
-  /* filter */
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return sales.filter(s => {
@@ -112,7 +105,6 @@ export default function ApartmentSalesPage() {
     });
   }, [sales, filterUnit, search]);
 
-  /* computed per sale */
   function saleStats(s: ApartmentSaleDto) {
     const installments = s.installments ?? [];
     const paid    = installments.filter(i => i.isPaid).length;
@@ -122,11 +114,9 @@ export default function ApartmentSalesPage() {
     return { paid, total, paidAmt, remaining };
   }
 
-  /* create sale */
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!form.apartmentId) { setFormErr("اختر الشقة"); return; }
-    // حماية إضافية: تأكيد إن الشقة المختارة لسه متاحة قبل الإرسال
     if (soldApartmentIds.has(parseInt(form.apartmentId))) {
       setFormErr("هذه الشقة مباعة بالفعل، برجاء اختيار شقة أخرى");
       return;
@@ -153,7 +143,6 @@ export default function ApartmentSalesPage() {
     finally { setSaving(false); }
   }
 
-  /* pay installment */
   async function handlePay() {
     if (!payTarget) return;
     setPaySaving(true);
@@ -168,7 +157,6 @@ export default function ApartmentSalesPage() {
     finally { setPaySaving(false); }
   }
 
-  /* monthly installment preview */
   const monthlyPreview = form.totalPrice > 0 && form.installmentMonthsCount > 0
     ? (Number(form.totalPrice) - Number(form.downPayment)) / Number(form.installmentMonthsCount)
     : 0;

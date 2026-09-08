@@ -31,7 +31,6 @@ export default function ShareholderHomePage() {
 
   const [expandedUnit, setExpandedUnit] = useState<number | null>(null);
 
-  /* ── group ownerships by unit ──────────────────── */
   const projects = useMemo<ProjectGroup[]>(() => {
     const map = new Map<number, ProjectGroup>();
     ownerships.forEach((o) => {
@@ -55,10 +54,8 @@ export default function ShareholderHomePage() {
   }, [ownerships, apartments, units]);
 
   const totalOwned = projects.reduce((s, p) => s + p.ownerships.length, 0);
-  // النسبة الصحيحة من ShareholderUnit — مش مجموع نسب الشقق
   const totalPct   = (shFull?.units ?? []).reduce((s, u) => s + (u.sharePercentage ?? 0), 0);
 
-  /* ── loading ───────────────────────────────────── */
   if (loading) return (
     <DashboardShell title="الرئيسية">
       <div className="space-y-4">
@@ -73,7 +70,6 @@ export default function ShareholderHomePage() {
   return (
     <DashboardShell title="الرئيسية">
 
-      {/* ── Hero banner ────────────────────────────── */}
       <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 mb-6"
         style={{
           background:  "linear-gradient(135deg, #4f46e5 0%, #6366f1 40%, #7c3aed 100%)",

@@ -13,7 +13,6 @@ import { CardSkeleton } from "@/app/components/ui/Skeleton";
 import { useUnits, useApartments } from "@/app/lib/hooks";
 import { UnitDto, CreateUnitDto, ApartmentStatus } from "@/app/lib/types";
 
-// One colour per unit index (cycles)
 const CARD_PALETTES = [
   { from: "#6366f1", to: "#7c3aed", shadow: "rgba(99,102,241,.3)"  },
   { from: "#0ea5e9", to: "#0284c7", shadow: "rgba(14,165,233,.3)"  },
@@ -48,7 +47,6 @@ export default function AdminProjectsPage() {
     );
   }, [units, search]);
 
-  // ── Auto-generated next unit code (A1, A2, A3...) ──────────────────────────
   const nextCode = useMemo(() => {
     const nums = units
       .map((u) => u.code?.match(/^A(\d+)$/i))
@@ -58,7 +56,6 @@ export default function AdminProjectsPage() {
     return `A${max + 1}`;
   }, [units]);
 
-  // Whenever the create modal opens, stamp the form with the freshly computed code
   useEffect(() => {
     if (showCreate) {
       setForm((p) => ({ ...p, code: nextCode }));
@@ -261,7 +258,6 @@ export default function AdminProjectsPage() {
   );
 }
 
-/* ── Unit Card ──────────────────────────────────────────────────────────────── */
 interface CardProps {
   unit:      UnitDto;
   palette:   { from: string; to: string; shadow: string };

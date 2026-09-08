@@ -40,8 +40,6 @@ function Field({ label, children, full }: { label: string; children: React.React
   );
 }
 
-// Financial fields that feed into the land-share-price calculation.
-// (landSharePrice itself is EXCLUDED because it's the result, not an input.)
 const LAND_SHARE_SOURCE_KEYS = [
   "purchasePrice",
   "commission",
@@ -94,8 +92,6 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     setForm(p => ({ ...p, [field]: val ? parseInt(val) : null }));
   }
 
-  // ── Auto-calculated values ──────────────────────────────────────────────
-  // شقق لكل طابق = إجمالي الشقق / عدد الطوابق
   const apartmentsPerFloor = useMemo(() => {
     const total  = form.totalApartments ?? 0;
     const floors = form.numFloors ?? 0;
@@ -103,8 +99,6 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     return Math.round(total / floors);
   }, [form.totalApartments, form.numFloors]);
 
-  // Keep numApartmentsFloor in form state in sync with the calculation,
-  // so it's included automatically when the payload is built on submit.
   useEffect(() => {
     setForm(p => (
       p.numApartmentsFloor === apartmentsPerFloor
@@ -113,14 +107,12 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     ));
   }, [apartmentsPerFloor]);
 
-  // نسبة السهم (%) = 100 / عدد الأسهم الإجمالي
   const stockRatio = useMemo(() => {
     const shares = form.numOfShares ?? 0;
     if (!shares || shares <= 0) return 0;
     return 100 / shares;
   }, [form.numOfShares]);
 
-  // سعر سهم الأرض = مجموع البيانات المالية / عدد الأسهم الإجمالي
   const landSharePrice = useMemo(() => {
     const shares = form.numOfShares ?? 0;
     if (!shares || shares <= 0) return 0;
@@ -136,8 +128,6 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     if (!unitId) return;
     setSaving(true); setError("");
     try {
-      // Include the auto-calculated values in the payload sent to the API,
-      // since they aren't editable inputs and never live in form state.
       const payload: UpdateUnitDto = {
         ...form,
         numApartmentsFloor: apartmentsPerFloor || null,
@@ -189,7 +179,6 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
               className={inputCls} style={iStyle()} />
           </Field>
           <Field label="الكود / الرمز">
-            {/* code not in UpdateUnitDto but shown read-only if needed */}
             <input type="text" placeholder="— غير قابل للتعديل —" disabled
               className={inputCls + " opacity-40 cursor-not-allowed"} style={iStyle()} />
           </Field>

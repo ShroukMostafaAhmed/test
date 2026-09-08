@@ -19,21 +19,17 @@ export default function NavigationProvider({ children }: { children: React.React
   const prevPathname = useRef(pathname);
   const timerRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Splash — show once per session
   const [showSplash, setShowSplash] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
-
-  // Page-transition loading bar
   const [navigating, setNavigating] = useState(false);
 
-  // ── First-load splash ──────────────────────────────────
   useEffect(() => {
     if (typeof window === "undefined") return;
     const already = sessionStorage.getItem(SPLASH_KEY);
     if (already) {
-      setSplashDone(true);        // skip
+      setSplashDone(true);      
     } else {
-      setShowSplash(true);        // show
+      setShowSplash(true);       
     }
   }, []);
 
@@ -43,7 +39,6 @@ export default function NavigationProvider({ children }: { children: React.React
     setSplashDone(true);
   }
 
-  // ── Route-change loading indicator ────────────────────
   useEffect(() => {
     if (!splashDone) return;
     if (prevPathname.current === pathname) return;
@@ -57,7 +52,6 @@ export default function NavigationProvider({ children }: { children: React.React
 
   return (
     <NavContext.Provider value={{ isNavigating: navigating }}>
-      {/* Splash — first visit only */}
       {showSplash && <SplashScreen onDone={handleSplashDone} />}
 
       {/* Page-change loading overlay */}

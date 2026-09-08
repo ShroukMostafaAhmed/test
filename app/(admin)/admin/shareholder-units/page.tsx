@@ -28,22 +28,18 @@ export default function ShareholderUnitsPage() {
   const { units, loading:lun } = useUnits();
   const loading = lu || ls || lun;
 
-  /* ── filters ── */
   const [search,      setSearch]      = useState("");
   const [filterUnit,  setFilterUnit]  = useState<string>("");
 
-  /* ── modals ── */
   const [showAdd,  setShowAdd]  = useState(false);
   const [editItem, setEditItem] = useState<ShareholderUnitDto | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [saving,   setSaving]   = useState(false);
   const [formErr,  setFormErr]  = useState("");
 
-  /* ── form ── */
   const [form, setForm] = useState({ shareholderId:"", unitId:"", sharesCount:"" });
   const [editShares, setEditShares] = useState(0);
 
-  /* ── filtered shareholders for selected unit ── */
   const unitShareholders = useMemo(() => {
     if (!filterUnit) return shareholderUnits;
     return shareholderUnits.filter(su => String(su.unitId) === filterUnit);
@@ -58,12 +54,10 @@ export default function ShareholderUnitsPage() {
     );
   }, [unitShareholders, search]);
 
-  /* ── stats ── */
   const totalShares = filtered.reduce((s, su) => s + su.sharesCount, 0);
   const uniqueUnits = new Set(filtered.map(su => su.unitId)).size;
   const uniqueSh    = new Set(filtered.map(su => su.shareholderId)).size;
 
-  /* ── actions ── */
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true); setFormErr("");

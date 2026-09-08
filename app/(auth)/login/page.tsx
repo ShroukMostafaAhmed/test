@@ -28,7 +28,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Role determined by API: shareholderId present → shareholder, else → admin
       const role = res.shareholderId != null ? "shareholder" : "admin";
 
       setAuthUser({

@@ -35,7 +35,7 @@ export default function ShareholderFinancePage() {
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, [shareholderId]); // eslint-disable-line
+  useEffect(() => { load(); }, [shareholderId]); 
 
   function toggleUnit(unitId: number) {
     setExpanded(p => p === unitId ? null : unitId);

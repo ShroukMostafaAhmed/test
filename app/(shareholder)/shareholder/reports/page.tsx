@@ -43,7 +43,6 @@ export default function ShareholderReportsPage() {
     });
   }, [reportData, search, filterUnit, filterStatus]);
 
-  // Unique units for filter dropdown
   const myUnits = useMemo(() => {
     const ids = new Set(reportData.map((r) => r.unit?.id).filter(Boolean));
     return units.filter((u) => ids.has(u.id));

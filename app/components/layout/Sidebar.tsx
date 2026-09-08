@@ -21,7 +21,9 @@ const adminNav: NavItem[] = [
   { href: "/admin/expenses",         label: "المصاريف",       icon: Receipt         },
   { href: "/admin/apartment-sales",  label: "مبيعات الشقق",   icon: Home            },
   { href: "/admin/analysis",         label: "التحليلات",      icon: BarChart3       },
-  { href: "/admin/contracts",        label: "عقود الملكية",         icon: FileText        },
+  { href: "/admin/contracts",        label: "عقود الملكية",   icon: FileText        },
+  { href: "/admin/documents",        label: "الوثائق",         icon: FileText        },
+  { href: "/admin/full-reports",     label: "التقارير الشاملة", icon: BarChart3       },
 ];
 
 const shareholderNav: NavItem[] = [
@@ -91,7 +93,6 @@ export default function Sidebar({ variant, open, onClose }: SidebarProps) {
   );
 }
 
-/* ── Inner ──────────────────────────────────────────── */
 interface InnerProps {
   nav:       NavItem[];
   pathname:  string;

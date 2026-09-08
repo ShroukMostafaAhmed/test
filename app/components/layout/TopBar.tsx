@@ -29,7 +29,6 @@ export default function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  /* breadcrumb */
   const segments = pathname.split("/").filter(Boolean);
   const crumbs   = segments
     .map((s) => LABELS[s] ?? (s.match(/^\d+$/) ? `#${s}` : null))
@@ -37,7 +36,6 @@ export default function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
 
   function logout() { clearAuthUser(); router.push("/login"); }
 
-  /* ── shared icon button style ── */
   const iconBtn = {
     background: "transparent",
     color: "var(--muted)",

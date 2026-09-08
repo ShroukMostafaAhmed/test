@@ -32,7 +32,6 @@ export default function ShareholderProjectDetailPage({ params }: { params: Promi
       ]).then(([u, a, o]) => {
         setUnit(u);
         setApartments(a);
-        // Filter ownerships for this unit's apartments
         const unitAptIds = a.map((apt) => apt.id);
         setMyOwnerships(o.filter((own) => unitAptIds.includes(own.apartmentId)));
       }).catch(() => router.push("/shareholder/projects"))

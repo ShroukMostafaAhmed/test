@@ -7,7 +7,6 @@ export function formatDate(iso: string | null | undefined): string {
   try {
     const d = new Date(iso);
     if (isNaN(d.getTime())) return "—";
-    // Invalid/default dates from backend (year < 2000)
     if (d.getFullYear() < 2000) return "—";
     return new Intl.DateTimeFormat("ar-EG", {
       year: "numeric",

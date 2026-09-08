@@ -53,7 +53,6 @@ export default function UserEditPage({ params }: { params: Promise<{ id: string 
         email: form.email,
         address: form.address,
         isActive: form.isActive,
-        // Only send password if the user actually typed a new one
         ...(form.password ? { password: form.password } : {}),
       });
       router.push(`/admin/users/${id}`);

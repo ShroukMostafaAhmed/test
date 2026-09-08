@@ -20,7 +20,6 @@ import {
 } from "@/app/lib/types";
 import { api } from "@/app/lib/api";
 
-/* ── helpers ── */
 function inputStyle(): React.CSSProperties {
   return { background:"var(--input-bg)", borderColor:"var(--input-border)", color:"var(--foreground)" };
 }
@@ -36,15 +35,12 @@ export default function AdminOwnershipsPage() {
 
   const loading = lo || ls || la || lu;
 
-  /* ── filters ── */
   const [search,     setSearch]     = useState("");
   const [filterUnit, setFilterUnit] = useState("");
 
-  /* ── shareholders by unit (from API) ── */
   const [unitShareholders, setUnitShareholders] = useState<import("@/app/lib/types").ShareholderUnitDto[]>([]);
   const [loadingUnit,      setLoadingUnit]      = useState(false);
 
-  /* ── apartments for selected unit (fetched from API) ── */
   const [unitApts, setUnitApts] = useState<import("@/app/lib/types").AvailableApartmentDto[]>([]);
   const [loadingUnitApts, setLoadingUnitApts] = useState(false);
 
@@ -55,7 +51,6 @@ export default function AdminOwnershipsPage() {
     setUnitApts([]);
     if (!unitId) return;
 
-    // Fetch both in parallel
     setLoadingUnit(true);
     setLoadingUnitApts(true);
     try {
@@ -74,32 +69,26 @@ export default function AdminOwnershipsPage() {
     }
   }
 
-  // Filter ownerships by the apartments of the selected unit
   const unitAptIds = useMemo(
     () => filterUnit ? new Set(unitApts.map(a => a.apartmentId)) : null,
     [filterUnit, unitApts]
   );
 
-  /* ── modals ── */
   const [showAdd,  setShowAdd]  = useState(false);
   const [editItem, setEditItem] = useState<ApartmentOwnershipDto | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [saving,   setSaving]   = useState(false);
   const [formErr,  setFormErr]  = useState("");
 
-  /* ── add form ── */
   const [form, setForm] = useState<CreateApartmentOwnershipDto>({
     apartmentId: undefined, shareholderId: undefined, ownershipPercentage: 0,
   });
   const [editPct, setEditPct] = useState<number>(0);
 
-  /* ── modal: available apts for selected shareholder+unit ── */
   const [modalUnitId,    setModalUnitId]    = useState<string>("");
   const [modalAvailApts, setModalAvailApts] = useState<import("@/app/lib/types").AvailableApartmentDto[]>([]);
   const [loadingAvail,   setLoadingAvail]   = useState(false);
 
-  /* ── modal: units (projects) belonging to selected shareholder ── */
-  // /api/Units/by-shareholder/{id} returns ShareholderFullDto → { ..., units: ShareholderUnitEntry[] }
   const [shareholderUnits, setShareholderUnits] = useState<import("@/app/lib/types").ShareholderUnitEntry[]>([]);
   const [loadingShUnits,   setLoadingShUnits]   = useState(false);
 
@@ -130,8 +119,6 @@ export default function AdminOwnershipsPage() {
     finally { setLoadingAvail(false); }
   }
 
-  /* ── derived ── */
-  // Map: apartmentId → total ownership %
   const aptTotalPct = useMemo(() => {
     const map: Record<number, number> = {};
     ownerships.forEach(o => {
@@ -139,8 +126,6 @@ export default function AdminOwnershipsPage() {
     });
     return map;
   }, [ownerships]);
-
-  /* ── filter ownerships by unit's apartments ── */
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return ownerships.filter((o) => {
@@ -150,16 +135,11 @@ export default function AdminOwnershipsPage() {
         (o.shareholderName ?? "").toLowerCase().includes(q) ||
         (o.apartmentNumber ?? "").toLowerCase().includes(q) ||
         (unit?.name ?? "").toLowerCase().includes(q);
-      // If unit selected: only show ownerships for apartments in that unit
       const mUnit = !unitAptIds || unitAptIds.has(o.apartmentId);
       return mQ && mUnit;
     });
   }, [ownerships, apartments, units, search, unitAptIds]);
 
-  /* ── summary stats ── */
-  // "إجمالي الملكيات" counts each FULLY-owned apartment (total = 100%) as ONE,
-  // regardless of how many shareholders split that 100% between them.
-  // e.g. apartment split 50% / 50% between two shareholders → counts as 1, not 2.
   const totalOwnerships = useMemo(
     () => Object.values(aptTotalPct).filter(pct => pct >= 100).length,
     [aptTotalPct]
@@ -172,8 +152,6 @@ export default function AdminOwnershipsPage() {
   const sum = totals.reduce((s, pct) => s + Math.min(pct, 100), 0);
   return (sum / totals.length).toFixed(1);
 }, [aptTotalPct]);
-
-  /* ── actions ── */
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true); setFormErr("");
@@ -207,7 +185,6 @@ export default function AdminOwnershipsPage() {
     } catch (err) { alert((err as Error).message); }
   }
 
-  /* ── get unit name for an ownership ── */
   function getUnitName(o: ApartmentOwnershipDto) {
     const apt = apartments.find(a => a.id === o.apartmentId);
     const unit = units.find(u => u.id === apt?.unitId);
@@ -537,7 +514,7 @@ export default function AdminOwnershipsPage() {
                 const shId = e.target.value;
                 setForm(p => ({ ...p, shareholderId: shId ? parseInt(shId) : undefined, apartmentId: undefined }));
                 setModalAvailApts([]);
-                setModalUnitId("");           // نصفّر المشروع المختار لأنه ممكن ميبقاش تابع للمساهم الجديد
+                setModalUnitId("");          
                 setShareholderUnits([]);
                 if (shId) {
                   loadAvailableApts(shId, "");

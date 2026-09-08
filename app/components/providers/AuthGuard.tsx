@@ -17,19 +17,16 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
     if (!user && !isPublic) {
-      // Not logged in → redirect to login
       router.replace("/login");
       return;
     }
 
     if (user && isPublic) {
-      // Already logged in → redirect to dashboard
       router.replace(user.role === "admin" ? "/admin/dashboard" : "/shareholder/home");
       return;
     }
 
     if (user && !isPublic) {
-      // Role-based protection
       if (user.role === "shareholder" && pathname.startsWith("/admin")) {
         router.replace("/shareholder/home");
         return;

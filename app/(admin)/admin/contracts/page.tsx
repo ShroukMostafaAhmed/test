@@ -32,10 +32,8 @@ export default function AdminContractsPage() {
   const [search,     setSearch]     = useState("");
   const [filterUnit, setFilterUnit] = useState("");
 
-  /* expanded folders — key: folderName||unitId */
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  /* upload modal */
   const [showUpload, setShowUpload] = useState(false);
   const [uploadForm, setUploadForm] = useState({
     unitId: "", folderName: "", description: "",
@@ -44,12 +42,10 @@ export default function AdminContractsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState("");
 
-  /* edit */
   const [editItem,   setEditItem]   = useState<ShareholderContractDto | null>(null);
   const [editForm,   setEditForm]   = useState({ description: "" });
   const [editSaving, setEditSaving] = useState(false);
 
-  /* delete */
   const [deleteId,           setDeleteId]           = useState<number | null>(null);
   const [deleteFolderTarget, setDeleteFolderTarget] = useState<{ folderName: string; unitId?: number } | null>(null);
 
@@ -64,7 +60,6 @@ export default function AdminContractsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  /* group by folderName + unitId */
   const grouped = useMemo(() => {
     const filtered = contracts.filter(c => {
       const q   = search.toLowerCase();
@@ -101,7 +96,6 @@ export default function AdminContractsPage() {
     });
   }
 
-  /* ── Upload ── */
   async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
     if (!files?.length || !uploadForm.unitId) { setUploadErr("اختر المشروع والملف/الملفات"); return; }
@@ -125,7 +119,6 @@ export default function AdminContractsPage() {
     finally { setUploading(false); }
   }
 
-  /* ── Download single ── */
   async function handleDownload(c: ShareholderContractDto) {
     try {
       const blob = await api.contracts.download(c.id);
@@ -136,7 +129,6 @@ export default function AdminContractsPage() {
     } catch (err) { alert((err as Error).message); }
   }
 
-  /* ── Download folder ── */
   async function handleDownloadFolder(folderName: string | null, unitId: number | null) {
     try {
       const blob = await api.contracts.downloadFolder({
@@ -150,7 +142,6 @@ export default function AdminContractsPage() {
     } catch (err) { alert((err as Error).message); }
   }
 
-  /* ── Edit ── */
   async function handleEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editItem) return;
@@ -163,14 +154,12 @@ export default function AdminContractsPage() {
     finally { setEditSaving(false); }
   }
 
-  /* ── Delete single ── */
   async function handleDelete() {
     if (!deleteId) return;
     try { await api.contracts.delete(deleteId); setDeleteId(null); await load(); }
     catch (err) { alert((err as Error).message); }
   }
 
-  /* ── Delete folder ── */
   async function handleDeleteFolder() {
     if (!deleteFolderTarget) return;
     try {

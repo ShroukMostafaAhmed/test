@@ -1,4 +1,3 @@
-// Helper types for recharts to avoid TypeScript issues
 export type TooltipFormatter = (value: unknown) => string;
 
 export function currency(value: unknown): string {

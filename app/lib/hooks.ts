@@ -17,7 +17,6 @@ import {
   UpdateApartmentOwnershipDto,
 } from "./types";
 
-// ─── Generic fetch hook ───────────────────────────────────────────────────────
 
 function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
@@ -35,7 +34,6 @@ function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
     } finally {
       setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   useEffect(() => { load(); }, [load]);
@@ -43,7 +41,6 @@ function useFetch<T>(fetcher: () => Promise<T>, deps: unknown[] = []) {
   return { data, loading, error, reload: load };
 }
 
-// ─── Shareholders ─────────────────────────────────────────────────────────────
 
 export function useShareholders() {
   const { data, loading, error, reload } = useFetch(() => api.shareholders.list());
@@ -75,7 +72,6 @@ export function useShareholder(id: number | null) {
   return useFetch(fetcher, [id]);
 }
 
-// ─── Units ────────────────────────────────────────────────────────────────────
 
 export function useUnits() {
   const { data, loading, error, reload } = useFetch(() => api.units.list());
@@ -107,7 +103,6 @@ export function useUnit(id: number | null) {
   return useFetch(fetcher, [id]);
 }
 
-// ─── Apartments ───────────────────────────────────────────────────────────────
 
 export function useApartments() {
   const { data, loading, error, reload } = useFetch(() => api.apartments.list());
@@ -140,7 +135,6 @@ export function useApartmentsByUnit(unitId: number | null) {
   return { apartments: data ?? [], loading, error, reload };
 }
 
-// ─── Ownerships ───────────────────────────────────────────────────────────────
 
 export function useOwnerships() {
   const { data, loading, error, reload } = useFetch(() => api.ownerships.list());
@@ -188,7 +182,6 @@ export function useOwnershipsByApartment(apartmentId: number | null) {
   return { ownerships: data ?? [], loading, error, reload };
 }
 
-// ─── Combined dashboard hook ──────────────────────────────────────────────────
 
 export function useDashboardData() {
   const [shareholders, setShareholders] = useState<ShareholderDto[]>([]);
@@ -224,7 +217,6 @@ export function useDashboardData() {
   return { shareholders, units, apartments, ownerships, loading, error, reload: load };
 }
 
-// ─── ShareholderUnits ─────────────────────────────────────────────────────────
 
 export function useShareholderUnits() {
   const { data, loading, error, reload } = useFetch(() => api.shareholderUnits.list());

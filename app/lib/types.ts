@@ -468,18 +468,32 @@ export interface ProjectFinanceSummaryDto {
 
 /** GET /api/Finances/shareholders-report */
 export interface ShareholderUnitFinanceDetailDto {
-  unitId:               number;
-  unitName?:            string | null;
-  unitCode?:            string | null;
-  sharesCount:          number;
-  totalShares:          number;
-  sharePercentage:      number;
-  unitBaseCosts:        number;
-  unitProjectExpenses:  number;
-  totalUnitCost:        number;   // readOnly
-  owedAmount:           number;
-  paidAmount:           number;
-  debtAmount:           number;   // readOnly = owedAmount - paidAmount
+  unitId:                       number;
+  unitName?:                    string | null;
+  unitCode?:                    string | null;
+  // حقول المساهم — موجودة لما يُستخدم في تقرير المشروع
+  shareholderId?:               number | null;
+  shareholderName?:             string | null;
+  sharesCount:                  number;
+  totalShares:                  number;
+  sharePercentage:              number;
+  unitBaseCosts:                number;
+  shareholderBaseCostsShare?:   number;
+  unitProjectExpenses:          number;
+  shareholderAuditExpensesShare?: number;
+  totalUnitCost:                number;
+  owedAmount:                   number;
+  paidAmount:                   number;
+  generalPaidAmount?:           number;
+  auditPaidAmount?:             number;
+  excessGeneralPayment?:        number;
+  auditDeductedFromCredit?:     number;
+  creditBalance?:               number;
+  debtAmount:                   number;
+  // aliases من الـ API الجديد
+  totalOwed?:                   number;
+  totalPaid?:                   number;
+  totalDebt?:                   number;
 }
 
 export interface ShareholderFinanceReportDto {
@@ -599,4 +613,145 @@ export interface CreateApartmentSaleDto {
 export interface PayInstallmentDto {
   paidDate?: string | null;
   notes?:    string | null;
+}
+
+// ─── Comprehensive Reports ────────────────────────────────────────────────────
+
+export interface ShareholderInfoDto {
+  id?:            number;           // الحقل الجديد من الباك
+  shareholderId?: number;           // fallback قديم
+  fullName?:      string | null;
+  nationalId?:    string | null;
+  phone?:         string | null;
+  email?:         string | null;
+}
+
+export interface ShareholderComprehensiveReportDto {
+  profile?:                       ShareholderInfoDto | null;
+  projects?:                      (ShareholderUnitFinanceDetailDto & {
+    audits?:       AuditReportDto[] | null;   // الحقل الجديد
+    unitAudits?:   AuditReportDto[] | null;   // fallback قديم
+    creditBalance?: number;
+    pendingAudit?: boolean;
+  })[] | null;
+  transactions?:                  FinanceDto[] | null;
+  apartmentOwnerships?:           ApartmentOwnershipDto[] | null;
+  contracts?:                     ShareholderContractDto[] | null;
+  totalProjectsCount:             number;
+  totalSharesOwned:               number;
+  // حقول الإجماليات الجديدة
+  totalBaseCostsShare?:           number;
+  totalAuditExpensesShare?:       number;
+  totalOwedAmount:                number;
+  totalGeneralPaidAmount?:        number;
+  totalAuditPaidAmount?:          number;
+  totalPaidAmount:                number;
+  totalCreditBalance:             number;
+  totalRemainingDebt:             number;
+  totalApartmentsCoOwnedCount:    number;
+}
+
+/** نصيب مساهم في جرد واحد */
+export interface AuditShareholderDetail {
+  shareholderId:    number;
+  shareholderName?: string | null;
+  sharePercentage:  number;
+  shareAmount:      number;
+  paidAmount?:      number;
+  remainingDebt?:   number;
+}
+
+/** جرد مع تفصيل النصيب — مستخدم في التقارير الشاملة */
+export interface AuditReportDto {
+  auditId:              number;
+  auditName:            string;
+  fromDate:             string;
+  closedAt?:            string | null;
+  // حقل الحالة — يدعم الشكل القديم (status) والجديد (isClosed)
+  status?:              UnitAuditStatus;
+  isClosed?:            boolean;        // الحقل الجديد من الباك
+  // إجمالي المصاريف — يدعم الاسمين
+  totalExpenses?:       number;
+  totalAuditExpenses?:  number;         // الحقل الجديد من الباك
+  // تفصيل نصيب المساهم (تقرير المساهم) — الشكل الجديد
+  shareholderAuditShare?: number | null;  // نصيب المساهم
+  shareholderAuditPaid?:  number | null;  // دفع
+  shareholderAuditDebt?:  number | null;  // متبقي
+  // الشكل القديم كـ fallback
+  shareholderShare?:    AuditShareholderDetail | null;
+  shareholderBreakdown?: AuditShareholderDetail[] | null;   // تقرير المشروع
+}
+
+export interface AuditsSummaryDto {
+  totalAudits:      number;
+  closedAudits:     number;
+  totalDistributed: number;
+  totalCollected:   number;
+  pendingAudit?:    { auditId: number; fromDate: string } | null;
+}
+
+export interface ProjectInfoDto {
+  unitId:          number;
+  code?:           string | null;   // الاسم الصح من الـ API
+  name?:           string | null;   // الاسم الصح من الـ API
+  unitName?:       string | null;   // fallback
+  unitCode?:       string | null;   // fallback
+  address?:        string | null;
+  numFloors:       number;
+  totalApartments: number;
+}
+
+/** شكل فولدر الوثائق في التقرير */
+export interface ContractFolderDto {
+  folderName?:  string | null;
+  unitId?:      number | null;
+  description?: string | null;
+  uploadedAt?:  string | null;
+  files:        ShareholderContractDto[];
+}
+
+/** مساهم في تقرير المشروع */
+export interface ProjectShareholderDto {
+  shareholderId:   number;
+  fullName?:       string | null;
+  shareholderName?: string | null;  // fallback
+  sharesCount:     number;
+  sharePercentage: number;
+  totalOwed?:      number;
+  totalPaid?:      number;
+  totalDebt?:      number;
+  // حقول قديمة كـ fallback
+  owedAmount?:     number;
+  paidAmount?:     number;
+  debtAmount?:     number;
+  unitId?:         number;
+  unitName?:       string | null;
+  unitCode?:       string | null;
+  totalUnitCost?:  number;
+  creditBalance?:  number;
+}
+
+/** للتقرير الشامل للمشروع — مختلف عن ProjectFinanceSummaryDto */
+export interface ProjectFinancialSummaryDto {
+  totalProjectCost?:               number;
+  totalCollectedFromShareholders?: number;
+  totalExpensesPaid?:              number;
+  netTreasuryBalance?:             number;
+  // حقول إضافية للتوافق
+  totalBaseCosts?:                 number;
+  totalProjectExpenses?:           number;
+  totalCost?:                      number;
+  totalPaymentsReceived?:          number;
+  remainingBalance?:               number;
+}
+
+export interface ProjectComprehensiveReportDto {
+  projectInfo?:           ProjectInfoDto | null;
+  shareholders?:          ProjectShareholderDto[] | null;
+  financialSummary?:      ProjectFinancialSummaryDto | null;
+  financialTransactions?: FinanceDto[] | null;
+  apartments?:            ApartmentDto[] | null;
+  contractFolders?:       ContractFolderDto[] | null;  // فولدرات بداخلها files[]
+  unitAudits?:            AuditReportDto[] | null;
+  auditsSummary?:         AuditsSummaryDto | null;
 }

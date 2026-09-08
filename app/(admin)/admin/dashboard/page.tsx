@@ -21,7 +21,6 @@ export default function AdminDashboardPage() {
   const user = getAuthUser();
   const { shareholders, units, apartments, ownerships, loading, error } = useDashboardData();
 
-  /* ── derived stats ─────────────────────────────── */
   const activeCount   = shareholders.filter((s) => s.isActive).length;
   const availableApts = apartments.filter((a) => a.status === ApartmentStatus.Available).length;
   const soldApts      = apartments.filter((a) => a.status === ApartmentStatus.Sold).length;
@@ -30,7 +29,6 @@ export default function AdminDashboardPage() {
     ? Math.round(((apartments.length - availableApts) / apartments.length) * 100)
     : 0;
 
-  /* ── chart data ────────────────────────────────── */
   const unitBarData = units.map((u) => ({
     name: u.name ?? u.code ?? `#${u.id}`,
     شقق:    apartments.filter((a) => a.unitId === u.id).length,
@@ -63,7 +61,6 @@ export default function AdminDashboardPage() {
     .sort((a, b) => b.pct - a.pct)
     .slice(0, 5);
 
-  /* ── loading skeleton ──────────────────────────── */
   if (loading) {
     return (
       <DashboardShell title="الرئيسية">
@@ -331,7 +328,6 @@ export default function AdminDashboardPage() {
   );
 }
 
-/* ── helper components ──────────────────────────────────────────────────────── */
 
 function ChartCard({
   title, subtitle, icon: Icon, children, className,

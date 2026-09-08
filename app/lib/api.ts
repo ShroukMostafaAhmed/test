@@ -24,10 +24,8 @@ const BASE_URL = typeof window === "undefined"
   ? "https://contributorapi.runasp.net"
   : "/api-proxy";
 
-// ─── Small delay ──────────────────────────────────────────────────────────────
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
-// ─── Get stored JWT ───────────────────────────────────────────────────────────
 function getAuthHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
@@ -39,7 +37,6 @@ function getAuthHeaders(): Record<string, string> {
   return {};
 }
 
-// ─── HTTP helper ──────────────────────────────────────────────────────────────
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: {
@@ -53,7 +50,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     const text = await res.text().catch(() => "");
     throw new Error(`${res.status}: ${text || path}`);
   }
-  // Handle empty responses (204 No Content or empty body)
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   if (!text || text.trim() === "") return undefined as T;
@@ -64,27 +60,21 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 }
 
-// ─── Fallback wrapper ─────────────────────────────────────────────────────────
-// Only falls back to mock on genuine network failures (CORS, offline, etc.)
-// Real API errors (4xx, 5xx) are thrown as-is
 async function withFallback<T>(realFn: () => Promise<T>, mockFn: () => T): Promise<T> {
   try {
     return await realFn();
   } catch (err) {
     const msg = (err as Error).message ?? "";
-    // Only fall back if it's a true network/fetch error, not an API error
     const isNetworkError = msg.includes("fetch") || msg.includes("NetworkError") || msg.includes("Failed to fetch");
     if (isNetworkError) {
       console.warn("[API] Network error, using mock data:", msg);
       await delay(150);
       return mockFn();
     }
-    // Re-throw API errors (401, 404, 500, etc.)
     throw err;
   }
 }
 
-// ─── Always-fallback wrapper (for endpoints not yet on server) ────────────────
 async function withAlwaysFallback<T>(realFn: () => Promise<T>, mockFn: () => T): Promise<T> {
   try {
     return await realFn();
@@ -101,7 +91,6 @@ let _ownerships   = [...MOCK_OWNERSHIPS];
 let _shareholderUnits: ShareholderUnitDto[] = [];
 let _nextId       = 100;
 
-// ─── Mock audits (in-memory) ──────────────────────────────────────────────────
 let MOCK_AUDITS: FinancialAuditDto[] = [
   {
     id: 1, name: "جرد 1",
@@ -129,9 +118,6 @@ let MOCK_AUDITS: FinancialAuditDto[] = [
   },
 ];
 
-// ─── Mock unit audits (in-memory) ────────────────────────────────────────────
-// بيانات وهمية جاهزة لاختبار الشاشة — unitId=1 مثال (غيّره بـ unitId الحقيقي من الباك)
-// shareholderId 1 = أول مساهم, 2 = تاني مساهم (حسب ما بيرجع من /Finances/shareholders-report)
 let MOCK_UNIT_AUDITS: UnitAuditDto[] = [
   {
     id: 1001,
@@ -140,7 +126,7 @@ let MOCK_UNIT_AUDITS: UnitAuditDto[] = [
     name: "جرد 1",
     fromDate: "2026-07-01",
     toDate:   "2026-07-31",
-    status:   1,             // Closed ✓
+    status:   1,            
     totalExpenses: 120_000,
     shareholderShares: [
       { shareholderId: 1, shareholderName: "test",  sharePercentage: 50, shareAmount: 60_000 },
@@ -157,9 +143,9 @@ let MOCK_UNIT_AUDITS: UnitAuditDto[] = [
     name: "جرد 2",
     fromDate: "2026-08-01",
     toDate:   "2026-08-31",
-    status:   0,             // Pending ⏳
-    totalExpenses: 45_000,   // حي — هيتغير مع المصاريف
-    shareholderShares: [],   // فاضي — هيتعبّى بعد القفل
+    status:   0,            
+    totalExpenses: 45_000,  
+    shareholderShares: [],  
     previousUnitAuditId: 1001,
     closedAt:  null,
     createdAt: "2026-08-01T00:00:00Z",
@@ -168,7 +154,6 @@ let MOCK_UNIT_AUDITS: UnitAuditDto[] = [
 
 export const api = {
 
-  // ─── Auth ──────────────────────────────────────────────────────────────────
   auth: {
     login: (data: LoginDto) =>
       request<LoginResponseDto>("/Auth/login", {
@@ -177,7 +162,6 @@ export const api = {
       }),
   },
 
-  // ─── Shareholders ──────────────────────────────────────────────────────────
   shareholders: {
     list: () => withFallback(
       () =>request<ShareholderDto[]>("/Shareholders"),
@@ -221,7 +205,6 @@ export const api = {
     ),
   },
 
-  // ─── Units ─────────────────────────────────────────────────────────────────
   units: {
     list: () => withFallback(
       () => request<UnitDto[]>("/Units"),
@@ -235,9 +218,6 @@ export const api = {
         return u;
       }
     ),
-    // Projects (units) belonging to a specific shareholder, with per-unit
-    // share info and the apartments they own inside that unit.
-    // GET /api/Units/by-shareholder/{shareholderId}
     byShareholder: (shareholderId: number) => withFallback(
       () => request<ShareholderFullDto>(`/Units/by-shareholder/${shareholderId}`),
       () => ({
@@ -291,7 +271,6 @@ export const api = {
     ),
   },
 
-  // ─── Apartments ────────────────────────────────────────────────────────────
   apartments: {
     list: () => withFallback(
       () => request<ApartmentDto[]>("/Apartments"),
@@ -355,7 +334,6 @@ export const api = {
     ),
   },
 
-  // ─── Ownerships ────────────────────────────────────────────────────────────
   ownerships: {
     list: () => withFallback(
       () => request<ApartmentOwnershipDto[]>("/ApartmentOwnerships"),
@@ -407,7 +385,6 @@ export const api = {
     ),
   },
 
-  // ─── ShareholderUnits ──────────────────────────────────────────────────────
   shareholderUnits: {
     list: () => withFallback(
       () => request<ShareholderUnitDto[]>("/ShareholderUnits"),
@@ -471,7 +448,6 @@ export const api = {
     ),
   },
 
-  // ─── ApartmentSales (مبيعات الشقق) ───────────────────────────────────────
   apartmentSales: {
     list: () =>
       request<ApartmentSaleDto[]>("/ApartmentSales"),
@@ -487,7 +463,6 @@ export const api = {
       }),
   },
 
-  // ─── FinancialCategories ──────────────────────────────────────────────────
   financialCategories: {
     list: (type?: TransactionType) => {
       const q = type !== undefined ? `?TransactionType=${type}` : "";
@@ -504,7 +479,6 @@ export const api = {
       request<void>(`/FinancialCategories/${id}`, { method:"DELETE" }),
   },
 
-  // ─── FinancialTransactions ────────────────────────────────────────────────
   financialTransactions: {
     list: (params?: {
       categoryId?: number; type?: TransactionType;
@@ -536,7 +510,6 @@ export const api = {
       request<void>(`/FinancialTransactions/${id}`, { method:"DELETE" }),
   },
 
-  // ─── FinancialAudits (الجرد) ─────────────────────────────────────────────
   financialAudits: {
     list: () => withAlwaysFallback(
       () => request<FinancialAuditDto[]>("/FinancialAudits"),
@@ -570,7 +543,6 @@ export const api = {
       () => {
         const existing = MOCK_UNIT_AUDITS.filter(a => a.unitId === unitId);
         if (existing.length) return existing;
-        // mock تلقائي لأي unitId — جردين: الأول مقفول، التاني pending
         return [
           {
             id:        unitId * 1000 + 1,
@@ -614,7 +586,7 @@ export const api = {
           unitName:  null,
           name:      data.name,
           fromDate:  data.fromDate,
-          toDate:    null,           // لا يوجد تاريخ نهاية — القفل يدوي
+          toDate:    null,        
           status:    UnitAuditStatus.Pending,
           totalExpenses: 0,
           shareholderShares: [],
@@ -626,7 +598,6 @@ export const api = {
         return next;
       }
     ),
-    // معاينة حية لمصاريف الجرد الـ Pending
     currentExpenses: (unitId: number) => withAlwaysFallback(
       () => request<UnitExpenseSummaryDto>(`/Units/${unitId}/audits/current-expenses`),
       () => {
@@ -640,7 +611,6 @@ export const api = {
         } as UnitExpenseSummaryDto;
       }
     ),
-    // قفل يدوي بزرار — يستدعي /Units/{unitId}/audits/{auditId}/close
     close: (unitId: number, auditId: number, closeDate?: string) => withAlwaysFallback(
       () => request<UnitAuditDto>(`/Units/${unitId}/audits/${auditId}/close`, {
         method: "POST",
@@ -653,7 +623,6 @@ export const api = {
         return MOCK_UNIT_AUDITS.find(a => a.id === auditId)!;
       }
     ),
-    // الـ expenseSummary القديم — deprecated، استخدم currentExpenses
     expenseSummary: (unitId: number, fromDate: string, toDate: string) => withAlwaysFallback(
       () => {
         const q = new URLSearchParams({ fromDate, toDate });
@@ -687,8 +656,18 @@ export const api = {
     shareholderReport: (shareholderId: number) =>
       request<ShareholderFinanceReportDto>(`/Finances/shareholders-report/${shareholderId}`),
   },
+  // ─── Reports (تقارير شاملة) ──────────────────────────────────────────────
+  reports: {
+    shareholder: (shareholderId: number) =>
+      request<import("./types").ShareholderComprehensiveReportDto>(`/Reports/shareholder/${shareholderId}`),
+    allShareholders: () =>
+      request<import("./types").ShareholderComprehensiveReportDto[]>("/Reports/all-shareholders"),
+    project: (unitId: number) =>
+      request<import("./types").ProjectComprehensiveReportDto>(`/Reports/project/${unitId}`),
+    allProjects: () =>
+      request<import("./types").ProjectComprehensiveReportDto[]>("/Reports/all-projects"),
+  },
 
-  // ─── ShareholderContracts ──────────────────────────────────────────────────
   contracts: {
     getAll: () =>
       request<ShareholderContractDto[]>("/ShareholderContracts/get-all-contracts"),
@@ -772,8 +751,32 @@ export const api = {
     delete: (id: number) =>
       request<void>(`/ShareholderContracts/delete/${id}`, { method: "DELETE" }),
 
-    deleteFolder: (params: { unitId?: number; shareholderId?: number; folderName?: string }) => {
-      const q = new URLSearchParams();
+    uploadWordFolder: (unitId: number, files: File[], folderName?: string, description?: string) => {
+      const form = new FormData();
+      form.append("UnitId", String(unitId));
+      if (folderName)   form.append("FolderName",   folderName);
+      if (description)  form.append("Description",  description);
+      // نحدد الـ MIME type صراحةً عشان الباك يتعرف عليها كـ Word
+      const wordMime = (f: File) => {
+        const ext = f.name.toLowerCase().split(".").pop();
+        if (ext === "docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        if (ext === "doc")  return "application/msword";
+        return f.type || "application/octet-stream";
+      };
+      const fixedFiles = files.map(f => new File([f], f.name, { type: wordMime(f) }));
+      if (fixedFiles.length > 0) form.append("File", fixedFiles[0]);
+      if (fixedFiles.length > 1) fixedFiles.slice(1).forEach(f => form.append("Files", f));
+      return fetch(`${BASE_URL}/ShareholderContracts/upload-word-folder`, {
+        method: "POST",
+        headers: { ...getAuthHeaders() },
+        body: form,
+      }).then(async (res) => {
+        if (!res.ok) { const txt = await res.text().catch(() => ""); throw new Error(`${res.status}: ${txt}`); }
+        return true;
+      });
+    },
+
+    deleteFolder: (params: { unitId?: number; shareholderId?: number; folderName?: string }) => {      const q = new URLSearchParams();
       if (params.unitId        !== undefined) q.set("unitId",        String(params.unitId));
       if (params.shareholderId !== undefined) q.set("shareholderId", String(params.shareholderId));
       if (params.folderName)                  q.set("folderName",    params.folderName);

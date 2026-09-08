@@ -12,12 +12,10 @@ export default function SplashScreen({ onDone }: SplashScreenProps) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    // Phase timeline
-    const t1 = setTimeout(() => setPhase("idle"),  400);   // logo appeared
-    const t2 = setTimeout(() => setPhase("exit"),   2400);  // start exit
-    const t3 = setTimeout(() => onDone(),           2900);  // unmount
+    const t1 = setTimeout(() => setPhase("idle"),  400);  
+    const t2 = setTimeout(() => setPhase("exit"),   2400);  
+    const t3 = setTimeout(() => onDone(),           2900); 
 
-    // Progress bar
     const TOTAL = 2000;
     const STEP  = 40;
     let elapsed = 0;

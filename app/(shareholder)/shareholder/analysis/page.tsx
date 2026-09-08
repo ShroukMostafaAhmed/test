@@ -26,7 +26,6 @@ export default function ShareholderAnalysisPage() {
   const { apartments, loading: la } = useApartments();
   const loading = lo || lu || la;
 
-  /* ── derived data ──────────────────────────────── */
   const unitGroups = useMemo(() => {
     const acc: Record<number, { name: string; count: number; pct: number }> = {};
     ownerships.forEach((o) => {
@@ -58,7 +57,6 @@ export default function ShareholderAnalysisPage() {
   const totalPct   = ownerships.reduce((s, o) => s + o.ownershipPercentage, 0);
   const radialData = [{ name: "ملكيتي", value: Math.min(totalPct, 100), fill: "#6366f1" }];
 
-  /* ── loading skeleton ──────────────────────────── */
   if (loading) return (
     <DashboardShell title="التحليلات">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

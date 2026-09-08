@@ -33,7 +33,6 @@ export default function ProjectDetailPage({
   const [saving,     setSaving]    = useState(false);
   const [unitId,     setUnitId]    = useState<number | null>(null);
 
-  /* ── Load ── */
   useEffect(() => {
     params.then(({ id }: { id: string }) => {
       const n = parseInt(id);
@@ -45,7 +44,6 @@ export default function ProjectDetailPage({
     });
   }, [params, router]);
 
-  // Pre-load all ownerships for all apartments to show completion status
   const [allOwn, setAllOwn] = useState<Record<number, ApartmentOwnershipDto[]>>({});
 
   useEffect(() => {
@@ -63,13 +61,11 @@ export default function ProjectDetailPage({
   function toggle(id: number) {
     if (expandedId === id) { setExpandedId(null); return; }
     setExpandedId(id);
-    // load on expand using allOwn (already fetched)
     if (!ownMap[id]) {
       api.ownerships.byApartment(id).then(d => setOwnMap(p => ({ ...p, [id]: d })));
     }
   }
 
-  /* ── Loading skeleton ── */
   if (loading) {
     return (
       <DashboardShell title="المشروع">

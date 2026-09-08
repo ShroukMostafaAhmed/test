@@ -18,7 +18,6 @@ import {
 } from "@/app/lib/types";
 import { formatCurrency, formatDate } from "@/app/lib/utils";
 
-/* ── helpers ── */
 function cStyle(): React.CSSProperties {
   return { background:"var(--card)", border:"1px solid var(--card-border)" };
 }
@@ -27,14 +26,9 @@ function iStyle(): React.CSSProperties {
 }
 const ic = "w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none transition-all";
 
-/* neutral accent used everywhere EXCEPT the expense/deposit toggle */
 const NEUTRAL_ACCENT = "#6366f1";
 const NEUTRAL_ACCENT_BG = "rgba(99,102,241,.08)";
 
-/**
- * normalizeType — يحوّل أي قيمة جاية من الـ API (رقم أو string) لـ TransactionType صح.
- * الباك بيرجع 0/1 كـ numbers لكن أحياناً بيجي كـ string أو بشكل مختلف.
- */
 function normalizeType(raw: unknown): TransactionType {
   if (raw === TransactionType.Revenue) return TransactionType.Revenue;
   if (raw === TransactionType.Expense) return TransactionType.Expense;
@@ -42,7 +36,7 @@ function normalizeType(raw: unknown): TransactionType {
   if (s === "1" || s.includes("rev") || s.includes("إيراد") || s.includes("ايراد")) {
     return TransactionType.Revenue;
   }
-  return TransactionType.Expense; // 2 أو أي قيمة تانية = مصروف
+  return TransactionType.Expense; 
 }
 
 const EMPTY = {
@@ -53,28 +47,22 @@ const EMPTY = {
 export default function AdminExpensesPage() {
   const { units } = useUnits();
 
-  /* ── data ── */
   const [categories,   setCategories]   = useState<FinancialCategoryDto[]>([]);
   const [transactions, setTransactions] = useState<FinancialTransactionDto[]>([]);
   const [summary,      setSummary]      = useState<FinancialSummaryDto|null>(null);
   const [loading,      setLoading]      = useState(true);
   const [error,        setError]        = useState("");
 
-  /* ── selected category (null = all categories loaded, button selected) ── */
   const [activeCatId, setActiveCatId] = useState<number|"all"|null>(null);
 
-  /* ── date filter ── */
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo,   setDateTo]   = useState("");
 
-  /* ── search ── */
   const [search, setSearch] = useState("");
 
-  /* ── فلتر الاسم من grouped endpoint ── */
   const [groupedNames,   setGroupedNames]   = useState<string[]>([]);
-  const [filterByName,   setFilterByName]   = useState<string>(""); // الاسم المختار
+  const [filterByName,   setFilterByName]   = useState<string>(""); 
 
-  /* ── modals ── */
   const [showAdd,    setShowAdd]    = useState(false);
   const [editItem,   setEditItem]   = useState<FinancialTransactionDto|null>(null);
   const [deleteId,   setDeleteId]   = useState<number|null>(null);
@@ -84,7 +72,6 @@ export default function AdminExpensesPage() {
   const [txForm,     setTxForm]     = useState({ ...EMPTY, type: TransactionType.Expense as TransactionType });
   const [catForm,    setCatForm]    = useState({ name:"", type: TransactionType.Expense as TransactionType, description:"" });
 
-  /* ── load categories ── */
   const loadCategories = useCallback(async () => {
     try {
       const data = await api.financialCategories.list();
@@ -96,23 +83,19 @@ export default function AdminExpensesPage() {
     } catch { /* ignore */ }
   }, [activeCatId]);
 
-  useEffect(() => { loadCategories(); }, []); // eslint-disable-line
+  useEffect(() => { loadCategories(); }, []); 
 
-  /* ── تحميل الأسامي المجمّعة للفلتر ── */
   useEffect(() => {
     api.financialCategories.grouped()
       .then(names => setGroupedNames(Array.isArray(names) ? names : []))
       .catch(() => {});
   }, []);
 
-  // Reload categories when opening add modal to ensure they're fresh
   async function openAdd() {
-    // load fresh categories before opening
     const data = await api.financialCategories.list().catch(() => [] as FinancialCategoryDto[]);
     const cats = Array.isArray(data) ? (data as FinancialCategoryDto[]) : [] as FinancialCategoryDto[];
     if (cats.length > 0) setCategories(cats);
 
-    // resolve active category type from fresh data (avoids stale state bug)
     const currentCat = activeCatId !== "all" && activeCatId !== null
       ? cats.find(c => c.id === activeCatId) ?? null
       : null;
@@ -124,7 +107,6 @@ export default function AdminExpensesPage() {
     setShowAdd(true);
   }
 
-  /* ── load transactions for selected category ── */
   const loadTransactions = useCallback(async () => {
     if (activeCatId === null) return;
     setLoading(true); setError("");
@@ -149,7 +131,6 @@ export default function AdminExpensesPage() {
 
   useEffect(() => { loadTransactions(); }, [loadTransactions]);
 
-  /* ── filtered rows ── */
   const filtered = useMemo(() => {
   const q = search.toLowerCase();
   return transactions.filter(t => {
@@ -169,9 +150,7 @@ export default function AdminExpensesPage() {
   const totalExpenses = filtered.filter(t=>getType(t)===TransactionType.Expense).reduce((s,t)=>s+t.amount,0);
   const net           = totalRevenue - totalExpenses;
 
-  /* ── active category meta ── */
   const activeCat = activeCatId === "all" ? null : categories.find(c => c.id === activeCatId);
-  // normalizeType here guarantees catType is always a proper TransactionType enum value
   const catType   = activeCat ? normalizeType(activeCat.type) : null;
   const accent    = catType === TransactionType.Revenue ? "#10b981"
                   : catType === TransactionType.Expense ? "#ef4444"
@@ -180,7 +159,6 @@ export default function AdminExpensesPage() {
                   : catType === TransactionType.Expense ? "rgba(239,68,68,.1)"
                   : "rgba(99,102,241,.1)";
 
-  /* ── actions ── */
   async function handleSaveTx(e: React.FormEvent) {
     e.preventDefault(); setSaving(true); setFormErr("");
     try {
@@ -196,13 +174,13 @@ export default function AdminExpensesPage() {
       } else {
         await api.financialTransactions.create({
           categoryId:       parseInt(txForm.categoryId),
-          transactionType:  txForm.type,   // اسم الحقل الصح للـ API
-          type:             txForm.type,   // fallback للتوافق
+          transactionType:  txForm.type,   
+          type:             txForm.type,   
           amount:           parseFloat(txForm.amount),
           description:      txForm.description || null,
           notes:            txForm.notes || null,
-          transactionDate:  txForm.date,   // اسم الحقل الصح للـ API
-          date:             txForm.date,   // fallback للتوافق
+          transactionDate:  txForm.date,  
+          date:             txForm.date,   
         });
         setShowAdd(false);
       }
@@ -245,7 +223,6 @@ export default function AdminExpensesPage() {
     setFormErr("");
   }
 
-  /* ── render ── */
   return (
     <DashboardShell title="المصاريف والإيرادات">
       <PageHeader
@@ -428,7 +405,6 @@ export default function AdminExpensesPage() {
                     لا توجد حركات{(dateFrom||dateTo) && " في هذه الفترة"}
                   </td></tr>
                 ) : filtered.map((t,i) => {
-                  // normalizeType ensures correct comparison regardless of API response shape
                   const txType  = normalizeType(t.transactionType ?? t.type ?? TransactionType.Expense);
                   const isRev   = txType === TransactionType.Revenue;
                   const rawDate = t.transactionDate ?? t.date ?? "";

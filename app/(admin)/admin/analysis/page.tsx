@@ -20,7 +20,6 @@ export default function AdminAnalysisPage() {
   const { apartments,   loading: la } = useApartments();
   const loading = ls || lu || la;
 
-  /* ── chart data ────────────────────────────── */
   const aptPerUnit = units.map((u) => ({
     name:    u.name ?? u.code ?? `#${u.id}`,
     شقق:    apartments.filter((a) => a.unitId === u.id).length,

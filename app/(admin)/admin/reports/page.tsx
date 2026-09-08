@@ -36,12 +36,10 @@ export default function AdminReportsPage() {
   const [detail, setDetail] = useState<DetailItem | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
-  // ── Per-report filter state ──────────────────────
   const [filterActive, setFilterActive]   = useState<"" | "true" | "false">("");
   const [filterStatus, setFilterStatus]   = useState<"" | string>("");
   const [filterUnit,   setFilterUnit]     = useState<"" | string>("");
 
-  // reset filters when switching report
   function switchReport(r: ReportType) {
     setActiveReport(r);
     setSearch("");
@@ -50,7 +48,6 @@ export default function AdminReportsPage() {
     setFilterUnit("");
   }
 
-  // ── Filtered data ────────────────────────────────
   const filteredShareholders = useMemo(() => {
     const q = search.toLowerCase();
     return shareholders.filter((s) => {
@@ -124,7 +121,6 @@ export default function AdminReportsPage() {
     { key: "ownerships",   label: "ملكية المساهمين",    total: ownerships.length },
   ];
 
-  /* ── print the detail panel ── */
   function printDetail() {
     const el = printRef.current;
     if (!el) return;
@@ -566,7 +562,6 @@ export default function AdminReportsPage() {
   );
 }
 
-/* ── Eye button ─────────────────────────────────────────────────────────────── */
 function EyeBtn({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick}
@@ -581,7 +576,6 @@ function EyeBtn({ onClick }: { onClick: () => void }) {
   );
 }
 
-/* ── Detail table ───────────────────────────────────────────────────────────── */
 function DetailTable({ rows }: { rows: [string, string][] }) {
   return (
     <table style={{ width:"100%", borderCollapse:"collapse" }}>
