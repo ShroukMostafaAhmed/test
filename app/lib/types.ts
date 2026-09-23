@@ -471,7 +471,6 @@ export interface ShareholderUnitFinanceDetailDto {
   unitId:                       number;
   unitName?:                    string | null;
   unitCode?:                    string | null;
-  // حقول المساهم — موجودة لما يُستخدم في تقرير المشروع
   shareholderId?:               number | null;
   shareholderName?:             string | null;
   sharesCount:                  number;
@@ -490,10 +489,23 @@ export interface ShareholderUnitFinanceDetailDto {
   auditDeductedFromCredit?:     number;
   creditBalance?:               number;
   debtAmount:                   number;
-  // aliases من الـ API الجديد
   totalOwed?:                   number;
   totalPaid?:                   number;
   totalDebt?:                   number;
+  // الجرود — بترجع مباشرة من shareholders-report
+  audits?: {
+    auditId:               number;
+    auditName:             string;
+    fromDate:              string;
+    toDate?:               string | null;
+    status:                UnitAuditStatus;
+    statusName?:           string | null;
+    isClosed:              boolean;
+    totalAuditExpenses:    number;
+    shareholderAuditShare: number;
+    shareholderAuditPaid:  number;
+    shareholderAuditDebt:  number;
+  }[] | null;
 }
 
 export interface ShareholderFinanceReportDto {
@@ -762,4 +774,262 @@ export interface ProjectComprehensiveReportDto {
   audits?:                AuditReportDto[] | null;     // الاسم الجديد الفعلي من الـ API
   unitAudits?:            AuditReportDto[] | null;     // fallback قديم
   auditsSummary?:         AuditsSummaryDto | null;
+}
+
+// ─── GET /api/Finances/my-project-expenses ────────────────────────────────────
+
+/** حركة مصروف واحدة في مشروع المساهم */
+export interface MyProjectExpenseItemDto {
+  id:           number;
+  date:         string;
+  amount:       number;
+  description?: string | null;
+  notes?:       string | null;
+  category?:    string | null;
+}
+
+/** جرد في مشروع المساهم مع تفاصيل نصيبه */
+export interface MyProjectAuditDto {
+  auditId:               number;
+  auditName:             string;
+  fromDate:              string;
+  toDate?:               string | null;
+  status:                UnitAuditStatus;
+  isClosed:              boolean;
+  totalAuditExpenses:    number;
+  shareholderAuditShare: number;
+  shareholderAuditPaid:  number;
+  shareholderAuditDebt:  number;
+}
+
+/** مشروع واحد في استجابة my-project-expenses */
+export interface ShareholderProjectExpensesDto {
+  unitId:          number;
+  unitName?:       string | null;
+  sharePercentage: number;
+  expenses:        MyProjectExpenseItemDto[];
+  audits:          MyProjectAuditDto[];
+}
+
+// ─── GET /api/Reports/financial-statement/all-projects ────────────────────────
+
+/** سطر سداد في التقرير المالي */
+export interface FinancialStatementPaymentDto {
+  id:              number;
+  date:            string;
+  amount:          number;
+  description?:    string | null;
+  shareholderName?:string | null;
+}
+
+/** مشروع واحد في التقرير المالي */
+export interface FinancialStatementDto {
+  unitId:          number;
+  unitName?:       string | null;
+  fromDate?:       string | null;
+  toDate?:         string | null;
+  totalExpenses:   number;
+  totalPayments:   number;
+  netBalance:      number;
+  payments:        FinancialStatementPaymentDto[];
+}
+
+// ─── GET /api/Finances/my-project-expenses (الـ response الفعلي) ──────────────
+
+export interface MyExpenseItemDto {
+  id:                     number;
+  date:                   string;
+  description?:           string | null;
+  amount:                 number;
+  shareholderShareAmount: number;
+  auditId?:               number | null;
+  auditName?:             string | null;
+  isManagementFee?:       boolean;
+  category?:              string | null;
+  notes?:                 string | null;
+}
+
+export interface MyAuditDto {
+  auditId:               number;
+  auditName:             string;
+  fromDate:              string;
+  toDate?:               string | null;
+  status:                UnitAuditStatus;
+  statusName?:           string | null;
+  isClosed:              boolean;
+  totalAuditExpenses:    number;
+  shareholderAuditShare: number;
+  shareholderAuditPaid:  number;
+  shareholderAuditDebt:  number;
+}
+
+export interface MyProjectDto {
+  unitId:                       number;
+  unitCode?:                    string | null;
+  unitName?:                    string | null;
+  unitAddress?:                 string | null;
+  sharesCount:                  number;
+  totalShares:                  number;
+  sharePercentage:              number;
+  purchasePrice?:               number;
+  commission?:                  number;
+  legalContractCosts?:          number;
+  realEstateRegExpenses?:       number;
+  demolitionPermit?:            number;
+  buildingPermit?:              number;
+  totalBaseCosts?:              number;
+  shareholderBaseCostsShare?:   number;
+  totalProjectExpenses?:        number;
+  totalManagementExpenses?:     number;
+  shareholderAuditExpensesShare?: number;
+  expenses:                     MyExpenseItemDto[];
+  audits:                       MyAuditDto[];
+  owedAmount:                   number;
+  paidAmount:                   number;
+  generalPaidAmount?:           number;
+  auditPaidAmount?:             number;
+  creditBalance:                number;
+  debtAmount:                   number;
+}
+
+export interface MyProjectExpensesResponseDto {
+  shareholderId:    number;
+  shareholderName?: string | null;
+  nationalId?:      string | null;
+  projects:         MyProjectDto[];
+  totalOwedAmount:  number;
+  totalPaidAmount:  number;
+  totalCreditBalance: number;
+  totalDebtAmount:  number;
+}
+
+// ─── GET /api/Reports/financial-statement/all-projects ────────────────────────
+
+export interface FinancialStatementTotalsDto {
+  landExpenses:                  number;
+  landSharePrice?:               number | null;
+  totalBaseCosts:                number;
+  totalOperationalExpenses:      number;
+  totalExpenses:                 number;
+  totalShareholderPayments:      number;
+  totalApartmentSalesCollected:  number;
+  totalRevenues:                 number;
+  netBalance:                    number;
+  totalApartmentSalesExpected:   number;
+  totalApartmentSalesRemaining:  number;
+}
+
+export interface FinancialStatementDirectExpenseDto {
+  id:               number;
+  date:             string;
+  amount:           number;
+  description?:     string | null;
+  shareholderId?:   number | null;
+  shareholderName?: string | null;
+  auditId?:         number | null;
+  notes?:           string | null;
+}
+
+export interface FinancialStatementExpensesBreakdownDto {
+  landExpenses:          number;
+  purchasePrice:         number;
+  landSharePrice?:       number | null;
+  commission:            number;
+  legalContractCosts:    number;
+  realEstateRegExpenses: number;
+  demolitionPermit:      number;
+  buildingPermit:        number;
+  totalBaseCosts:        number;
+  directExpenses:        FinancialStatementDirectExpenseDto[];
+}
+
+export interface FinancialStatementPaymentItemDto {
+  id:               number;
+  date:             string;
+  shareholderId?:   number | null;
+  shareholderName?: string | null;
+  amount:           number;
+  description?:     string | null;
+  auditId?:         number | null;
+  notes?:           string | null;
+}
+
+export interface FinancialStatementRevenuesBreakdownDto {
+  totalShareholderPayments:            number;
+  totalApartmentDownPayments:          number;
+  totalApartmentInstallmentsCollected: number;
+  totalRevenues:                       number;
+  shareholderPayments:                 FinancialStatementPaymentItemDto[];
+}
+
+export interface FinancialStatementApartmentOwnerDto {
+  shareholderId:       number;
+  shareholderName?:    string | null;
+  ownershipPercentage: number;
+}
+
+export interface FinancialStatementSaleInstallmentDto {
+  installmentId:     number;
+  installmentNumber: number;
+  dueDate:           string;
+  amount:            number;
+  isPaid:            boolean;
+  paidDate?:         string | null;
+  notes?:            string | null;
+}
+
+export interface FinancialStatementSaleDetailsDto {
+  saleId:                         number;
+  buyerName?:                     string | null;
+  buyerPhone?:                    string | null;
+  buyerNationalId?:               string | null;
+  totalPrice:                     number;
+  downPayment:                    number;
+  installmentMonthsCount:         number;
+  monthlyInstallmentAmount:       number;
+  saleDate:                       string;
+  firstInstallmentDueDate:        string;
+  totalInstallmentsCount:         number;
+  paidInstallmentsCount:          number;
+  pendingInstallmentsCount:       number;
+  totalPaidInstallmentsAmount:    number;
+  totalCollectedAmount:           number;
+  remainingAmount:                number;
+  installments:                   FinancialStatementSaleInstallmentDto[];
+}
+
+export interface FinancialStatementApartmentDto {
+  apartmentId:     number;
+  apartmentNumber: string | null;
+  floor:           string | null;
+  status:          number;
+  statusName:      string | null;
+  owners:          FinancialStatementApartmentOwnerDto[];
+  isSold:          boolean;
+  saleDetails?:    FinancialStatementSaleDetailsDto | null;
+}
+
+export interface FinancialStatementActionDto {
+  actionId:         string;
+  date:             string;
+  actionType:       string;
+  actionTypeArabic: string;
+  category:         "Revenue" | "Expense" | string;
+  amount:           number;
+  title:            string;
+  description?:     string | null;
+  relatedEntity?:   string | null;
+  notes?:           string | null;
+}
+
+export interface FinancialStatementDto {
+  unitId:             number;
+  unitCode?:          string | null;
+  unitName?:          string | null;
+  address?:           string | null;
+  totals:             FinancialStatementTotalsDto;
+  expensesBreakdown:  FinancialStatementExpensesBreakdownDto;
+  revenuesBreakdown:  FinancialStatementRevenuesBreakdownDto;
+  apartmentsDetails:  FinancialStatementApartmentDto[];
+  actionsHistory:     FinancialStatementActionDto[];
 }

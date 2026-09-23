@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { TrendingDown, Wallet, RefreshCw, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useState } from "react";
+import { TrendingDown, Wallet, RefreshCw, AlertCircle, ChevronDown, ChevronUp, FileText, BookOpen } from "lucide-react";
 import DashboardShell from "@/app/components/layout/DashboardShell";
 import PageHeader from "@/app/components/ui/PageHeader";
 import { Skeleton } from "@/app/components/ui/Skeleton";
 import { api } from "@/app/lib/api";
 import { getAuthUser } from "@/app/lib/auth";
-import { ShareholderFinanceReportDto, UnitAuditStatus } from "@/app/lib/types";
+import { MyProjectExpensesResponseDto, MyProjectDto, UnitAuditStatus } from "@/app/lib/types";
 import { formatCurrency, formatDate } from "@/app/lib/utils";
 
 function cStyle(): React.CSSProperties {
@@ -18,37 +18,27 @@ export default function ShareholderFinancePage() {
   const user          = getAuthUser();
   const shareholderId = user?.shareholderId ?? null;
 
-  const [report,    setReport]    = useState<ShareholderFinanceReportDto | null>(null);
-  const [loading,   setLoading]   = useState(true);
-  const [error,     setError]     = useState("");
-  const [expanded,  setExpanded]  = useState<number | null>(null);
-
-  const [unitAudits, setUnitAudits] = useState<Record<number, import("@/app/lib/types").UnitAuditDto[]>>({});
+  const [data,     setData]     = useState<MyProjectExpensesResponseDto | null>(null);
+  const [loading,  setLoading]  = useState(true);
+  const [error,    setError]    = useState("");
+  const [expanded, setExpanded] = useState<number | null>(null);
 
   async function load() {
     if (!shareholderId) { setLoading(false); return; }
     setLoading(true); setError("");
     try {
-      const data = await api.finances.shareholderReport(shareholderId);
-      setReport(data);
+      const d = await api.finances.myProjectExpenses(shareholderId);
+      setData(d ?? null);
     } catch (err) { setError((err as Error).message); }
     finally { setLoading(false); }
   }
 
-  useEffect(() => { load(); }, [shareholderId]); 
+  useEffect(() => { load(); }, [shareholderId]); // eslint-disable-line
 
-  function toggleUnit(unitId: number) {
-    setExpanded(p => p === unitId ? null : unitId);
-    if (!unitAudits[unitId]) {
-      api.unitAudits.list(unitId)
-        .then(data => setUnitAudits(p => ({ ...p, [unitId]: Array.isArray(data) ? data : [] })))
-        .catch(() => {});
-    }
-  }
-
-  const totalOwed = report?.totalOwedAmount ?? 0;
-  const totalPaid = report?.totalPaidAmount ?? 0;
-  const totalDebt = report?.totalDebtAmount ?? 0;
+  const totalOwed   = data?.totalOwedAmount    ?? 0;
+  const totalPaid   = data?.totalPaidAmount    ?? 0;
+  const totalDebt   = data?.totalDebtAmount    ?? 0;
+  const totalCredit = data?.totalCreditBalance ?? 0;
 
   if (loading) return (
     <DashboardShell title="الماليه">
@@ -66,7 +56,8 @@ export default function ShareholderFinancePage() {
       <PageHeader title="وضعي المالي"
         subtitle="ديونك ومدفوعاتك في كل مشروع"
         actions={
-          <button onClick={load} className="w-9 h-9 rounded-xl border flex items-center justify-center" style={cStyle()}>
+          <button onClick={load}
+            className="w-9 h-9 rounded-xl border flex items-center justify-center" style={cStyle()}>
             <RefreshCw className="w-4 h-4" style={{ color: "var(--muted)" }} />
           </button>
         }
@@ -80,12 +71,13 @@ export default function ShareholderFinancePage() {
       )}
 
       {/* Summary cards */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
-          { label: "إجمالي المطلوب",   value: totalOwed, clr: "#ef4444", bg: "rgba(239,68,68,.1)",   icon: TrendingDown },
-          { label: "إجمالي المسدَّد",  value: totalPaid, clr: "#10b981", bg: "rgba(16,185,129,.1)",  icon: Wallet },
-          { label: "الدين المتبقي",    value: totalDebt, clr: totalDebt > 0 ? "#f59e0b" : "#10b981",
-            bg: totalDebt > 0 ? "rgba(245,158,11,.1)" : "rgba(16,185,129,.1)",  icon: Wallet },
+          { label: "إجمالي المطلوب",  value: totalOwed,   clr: "#ef4444", bg: "rgba(239,68,68,.1)",   icon: TrendingDown },
+          { label: "إجمالي المسدَّد", value: totalPaid,   clr: "#10b981", bg: "rgba(16,185,129,.1)",  icon: Wallet },
+          { label: "الدين المتبقي",   value: totalDebt,   clr: totalDebt > 0 ? "#f59e0b" : "#10b981",
+            bg: totalDebt > 0 ? "rgba(245,158,11,.1)" : "rgba(16,185,129,.1)", icon: Wallet },
+          ...(totalCredit > 0.009 ? [{ label: "الرصيد الدائن", value: totalCredit, clr: "#0ea5e9", bg: "rgba(14,165,233,.1)", icon: Wallet }] : []),
         ].map(({ label, value, clr, bg, icon: Icon }) => (
           <div key={label} className="rounded-2xl p-4 flex items-start gap-3" style={cStyle()}>
             <div className="p-2.5 rounded-xl shrink-0 mt-0.5" style={{ background: bg }}>
@@ -99,42 +91,52 @@ export default function ShareholderFinancePage() {
         ))}
       </div>
 
-      {/* Per-unit details */}
-      {!report || !report.units?.length ? (
-        <div className="rounded-2xl border py-16 text-center" style={cStyle()}>
+      {/* Projects */}
+      {!data?.projects?.length ? (
+        <div className="rounded-2xl border py-10 text-center" style={cStyle()}>
           <p className="text-sm" style={{ color: "var(--muted)" }}>لا توجد بيانات مالية بعد</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {report.units.map(u => {
-            const isOpen = expanded === u.unitId;
-            const hasDebt = u.debtAmount > 0;
-            const audits = unitAudits[u.unitId] ?? [];
-            const closedAudits = audits.filter(a => a.status === UnitAuditStatus.Closed);
+          {data.projects.map((p: MyProjectDto) => {
+            const isOpen  = expanded === p.unitId;
+            const hasDebt = p.debtAmount > 0;
+            const closedAudits = p.audits.filter(a =>  a.isClosed || a.status === UnitAuditStatus.Closed);
+            const pendingAudit = p.audits.find(a   => !a.isClosed && a.status !== UnitAuditStatus.Closed);
+            const totalExp     = p.expenses.reduce((s, f) => s + f.amount, 0);
+            const totalShare   = p.expenses.reduce((s, f) => s + f.shareholderShareAmount, 0);
 
             return (
-              <div key={u.unitId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
-                {/* Unit header */}
+              <div key={p.unitId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
+                {/* header */}
                 <div className="flex items-center gap-4 px-5 py-4 cursor-pointer"
                   style={{ background: isOpen ? "rgba(99,102,241,.04)" : "transparent" }}
                   onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background = "rgba(128,128,128,.04)"; }}
                   onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background = "transparent"; }}
-                  onClick={() => toggleUnit(u.unitId)}>
+                  onClick={() => setExpanded(prev => prev === p.unitId ? null : p.unitId)}>
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
                     style={{ background: "linear-gradient(135deg,#6366f1,#7c3aed)" }}>
-                    {(u.unitName ?? "؟")[0]}
+                    {(p.unitName ?? "؟")[0]}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>{u.unitName ?? `مشروع ${u.unitId}`}</p>
+                    <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
+                      {p.unitName ?? `مشروع ${p.unitId}`}
+                      {p.unitCode && (
+                        <span className="text-xs font-normal mr-1.5" style={{ color: "var(--muted)" }}>
+                          ({p.unitCode})
+                        </span>
+                      )}
+                    </p>
                     <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                      {u.sharesCount} سهم — {u.sharePercentage?.toFixed(4).replace(/\.?0+$/, '')}%
+                      {p.sharesCount} سهم — {p.sharePercentage?.toFixed(4).replace(/\.?0+$/, '')}%
                     </p>
                   </div>
                   <div className="hidden sm:flex items-center gap-5 shrink-0">
                     {[
-                      { label: "المطلوب",  value: u.owedAmount, clr: "#ef4444" },
-                      { label: "المسدَّد", value: u.paidAmount, clr: "#10b981" },
-                      { label: "الدين",    value: u.debtAmount, clr: hasDebt ? "#f59e0b" : "#10b981" },
+                      { label: "المطلوب",  value: p.owedAmount,   clr: "#ef4444" },
+                      { label: "المسدَّد", value: p.paidAmount,   clr: "#10b981" },
+                      { label: "الدين",    value: p.debtAmount,   clr: hasDebt ? "#f59e0b" : "#10b981" },
+                      ...(p.creditBalance > 0.009 ? [{ label: "رصيدي", value: p.creditBalance, clr: "#0ea5e9" }] : []),
                     ].map(({ label, value, clr }) => (
                       <div key={label} className="text-center">
                         <p className="text-[11px] mb-1" style={{ color: "var(--muted)" }}>{label}</p>
@@ -145,23 +147,25 @@ export default function ShareholderFinancePage() {
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0"
                     style={hasDebt
                       ? { background: "rgba(245,158,11,.1)", color: "#f59e0b" }
-                      : { background: "rgba(16,185,129,.1)", color: "#10b981" }}>
+                      : { background: "rgba(16,185,129,.1)",  color: "#10b981" }}>
                     {hasDebt ? "لديك دين" : "مسدَّد ✓"}
                   </span>
-                  {isOpen ? <ChevronUp className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />
-                          : <ChevronDown className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />}
+                  {isOpen
+                    ? <ChevronUp   className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />
+                    : <ChevronDown className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />}
                 </div>
 
-                {/* Expanded — audit breakdown */}
+                {/* expanded */}
                 {isOpen && (
-                  <div className="border-t px-5 pb-5 pt-3" style={{ borderColor: "var(--card-border)" }}>
-                    {/* 4 cards */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+                  <div className="border-t px-5 pb-5 pt-3 space-y-4" style={{ borderColor: "var(--card-border)" }}>
+
+                    {/* كروت الملخص */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
-                        { label: "إجمالي التكلفة", value: u.totalUnitCost,  clr: "#ef4444" },
-                        { label: "حصتي المطلوبة",  value: u.owedAmount,     clr: "#6366f1" },
-                        { label: "دفعت",           value: u.paidAmount,     clr: "#10b981" },
-                        { label: "الدين المتبقي",  value: u.debtAmount,     clr: hasDebt ? "#f59e0b" : "#10b981" },
+                        { label: "إجمالي التكلفة",    value: p.owedAmount,   clr: "#ef4444" },
+                        { label: "حصتي من المصاريف",  value: totalShare,     clr: "#6366f1" },
+                        { label: "دفعت",              value: p.paidAmount,   clr: "#10b981" },
+                        { label: "الدين المتبقي",     value: p.debtAmount,   clr: hasDebt ? "#f59e0b" : "#10b981" },
                       ].map(({ label, value, clr }) => (
                         <div key={label} className="rounded-xl p-3 text-center" style={{ background: `${clr}10` }}>
                           <p className="text-[10px] font-medium mb-1" style={{ color: "var(--muted)" }}>{label}</p>
@@ -170,16 +174,48 @@ export default function ShareholderFinancePage() {
                       ))}
                     </div>
 
-                    {/* Audit breakdown */}
+                    {/* الجرد المفتوح */}
+                    {pendingAudit && (
+                      <div className="rounded-xl border overflow-hidden"
+                        style={{ borderColor: "rgba(245,158,11,.3)" }}>
+                        <div className="px-3 py-2.5 flex items-center justify-between"
+                          style={{ background: "rgba(245,158,11,.07)" }}>
+                          <span className="text-[11px] font-semibold flex items-center gap-1.5" style={{ color: "#f59e0b" }}>
+                            <BookOpen className="w-3.5 h-3.5" />
+                            ⏳ {pendingAudit.auditName} — جاري الآن
+                          </span>
+                          <span className="text-[10px]" style={{ color: "var(--muted)" }}>
+                            من {formatDate(pendingAudit.fromDate)}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3"
+                          style={{ borderTop: "1px solid rgba(245,158,11,.2)" }}>
+                          {[
+                            { label: "إجمالي المصاريف", value: pendingAudit.totalAuditExpenses,     clr: "#ef4444" },
+                            { label: "نصيبي",            value: pendingAudit.shareholderAuditShare,  clr: "#f59e0b" },
+                            { label: "دفعت",             value: pendingAudit.shareholderAuditPaid,   clr: "#10b981" },
+                          ].map(({ label, value, clr }, i) => (
+                            <div key={label} className="p-3 text-center"
+                              style={{ borderRight: i > 0 ? "1px solid rgba(245,158,11,.15)" : "none" }}>
+                              <p className="text-[10px]" style={{ color: "var(--muted)" }}>{label}</p>
+                              <p className="text-sm font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* الجرود المقفولة */}
                     {closedAudits.length > 0 && (
                       <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
-                        <div className="px-3 py-2 text-[11px] font-semibold" style={{ background: "rgba(99,102,241,.06)", color: "#6366f1" }}>
-                          تفصيل الجرود
+                        <div className="px-3 py-2 text-[11px] font-semibold"
+                          style={{ background: "rgba(99,102,241,.06)", color: "#6366f1" }}>
+                          تفصيل الجرود المقفولة
                         </div>
                         <table className="w-full text-xs">
                           <thead>
-                            <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
-                              {["الجرد", "الفترة", "حصتي", "الحالة"].map((h, i) => (
+                            <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
+                              {["الجرد", "الفترة", "نصيبي", "دفعت", "متبقي"].map((h, i) => (
                                 <th key={h} style={{ padding: "6px 10px", color: "var(--muted)", fontWeight: 600, textAlign: i === 0 ? "right" : "center", fontSize: 10 }}>{h}</th>
                               ))}
                             </tr>
@@ -188,25 +224,22 @@ export default function ShareholderFinancePage() {
                             {closedAudits
                               .sort((a, b) => new Date(a.fromDate).getTime() - new Date(b.fromDate).getTime())
                               .map(a => {
-                                const myShare = a.shareholderShares.find(s => s.shareholderId === shareholderId);
-                                const owed    = myShare?.shareAmount ?? (a.totalExpenses * (u.sharePercentage / 100));
+                                const debt = a.shareholderAuditDebt ?? Math.max(0, a.shareholderAuditShare - a.shareholderAuditPaid);
                                 return (
-                                  <tr key={a.id} style={{ borderBottom: "1px solid var(--card-border)" }}>
-                                    <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600 }}>
-                                      {a.name}
-                                      {!myShare && (
-                                        <span className="mr-1 text-[10px] px-1.5 py-0.5 rounded" style={{ background: "rgba(245,158,11,.1)", color: "#f59e0b" }}>تقديري</span>
-                                      )}
-                                    </td>
+                                  <tr key={a.auditId} style={{ borderBottom: "1px solid var(--card-border)" }}>
+                                    <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600 }}>{a.auditName}</td>
                                     <td style={{ padding: "8px 10px", color: "var(--muted)", textAlign: "center", whiteSpace: "nowrap" }}>
-                                      {formatDate(a.fromDate)} — {formatDate(a.toDate)}
+                                      {formatDate(a.fromDate)}{a.toDate ? ` — ${formatDate(a.toDate)}` : ""}
                                     </td>
                                     <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
-                                      {formatCurrency(owed)}
+                                      {formatCurrency(a.shareholderAuditShare)}
                                     </td>
-                                    <td style={{ padding: "8px 10px", textAlign: "center" }}>
-                                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                                        style={{ background: "rgba(16,185,129,.1)", color: "#10b981" }}>مقفول ✓</span>
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#10b981", textAlign: "center" }}>
+                                      {formatCurrency(a.shareholderAuditPaid)}
+                                    </td>
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, textAlign: "center",
+                                      color: debt > 0 ? "#f59e0b" : "#10b981" }}>
+                                      {debt > 0 ? formatCurrency(debt) : "✓ مسدَّد"}
                                     </td>
                                   </tr>
                                 );
@@ -216,16 +249,89 @@ export default function ShareholderFinancePage() {
                       </div>
                     )}
 
-                    {audits.length === 0 && (
-                      <p className="text-xs text-center py-3" style={{ color: "var(--muted)" }}>
-                        جاري تحميل الجرود...
-                      </p>
-                    )}
-                    {audits.length > 0 && closedAudits.length === 0 && (
-                      <p className="text-xs text-center py-3" style={{ color: "var(--muted)" }}>
-                        لا توجد جرود مقفولة بعد
-                      </p>
-                    )}
+                    {/* جدول المصاريف */}
+                    <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
+                      <div className="px-3 py-2.5 flex items-center justify-between"
+                        style={{ background: "rgba(239,68,68,.05)", borderBottom: "1px solid var(--card-border)" }}>
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
+                          <span className="text-[11px] font-semibold" style={{ color: "#ef4444" }}>
+                            مصاريف {p.unitName ?? `مشروع ${p.unitId}`}
+                          </span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full"
+                            style={{ background: "rgba(239,68,68,.1)", color: "#ef4444" }}>
+                            {p.expenses.length} بند
+                          </span>
+                        </div>
+                        <span className="text-xs font-bold" style={{ color: "#ef4444" }}>
+                          {formatCurrency(totalExp)}
+                        </span>
+                      </div>
+                      {p.expenses.length === 0 ? (
+                        <p className="text-xs text-center py-4" style={{ color: "var(--muted)" }}>
+                          لا توجد مصاريف مسجلة
+                        </p>
+                      ) : (
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
+                              {["م", "التاريخ", "البند", "الجرد", "إجمالي البند", "نصيبي"].map((h, i) => (
+                                <th key={h} style={{
+                                  padding: "5px 10px", color: "var(--muted)", fontWeight: 600,
+                                  textAlign: i === 0 ? "center" : i >= 4 ? "left" : "right", fontSize: 10,
+                                }}>{h}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {p.expenses.map((f, i) => {
+                              const rawDate = f.date ?? "";
+                              const dateStr = rawDate && !rawDate.startsWith("0001") ? formatDate(rawDate) : "—";
+                              return (
+                                <tr key={`${f.id}-${i}`} style={{ borderBottom: "1px solid var(--card-border)" }}
+                                  onMouseEnter={e => e.currentTarget.style.background = "rgba(128,128,128,.04)"}
+                                  onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                                  <td style={{ padding: "7px 10px", color: "var(--muted)", textAlign: "center" }}>{i + 1}</td>
+                                  <td style={{ padding: "7px 10px", color: "var(--foreground)", whiteSpace: "nowrap" }}>{dateStr}</td>
+                                  <td style={{ padding: "7px 10px", color: "var(--foreground)" }}>
+                                    {f.description || "—"}
+                                    {f.isManagementFee && (
+                                      <span className="mr-1 text-[9px] px-1 py-0.5 rounded"
+                                        style={{ background: "rgba(99,102,241,.1)", color: "#6366f1" }}>
+                                        أتعاب إدارة
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", color: "var(--muted)", fontSize: 10 }}>
+                                    {f.auditName ?? "—"}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", fontWeight: 700, color: "#ef4444", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                    {formatCurrency(f.amount)}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", fontWeight: 700, color: "#6366f1", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                    {formatCurrency(f.shareholderShareAmount)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(239,68,68,.04)" }}>
+                              <td colSpan={4} style={{ padding: "7px 10px", fontWeight: 700, textAlign: "right", color: "var(--foreground)", fontSize: 11 }}>
+                                الإجمالي
+                              </td>
+                              <td style={{ padding: "7px 10px", fontWeight: 800, color: "#ef4444", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                {formatCurrency(totalExp)}
+                              </td>
+                              <td style={{ padding: "7px 10px", fontWeight: 800, color: "#6366f1", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                {formatCurrency(totalShare)}
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      )}
+                    </div>
+
                   </div>
                 )}
               </div>

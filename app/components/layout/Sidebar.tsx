@@ -12,18 +12,20 @@ import { clearAuthUser, getAuthUser } from "@/app/lib/auth";
 interface NavItem { href: string; label: string; icon: React.ElementType; }
 
 const adminNav: NavItem[] = [
-  { href: "/admin/dashboard",        label: "الرئيسية",       icon: LayoutDashboard },
-  { href: "/admin/projects",         label: "المشاريع",       icon: Building2       },
-  { href: "/admin/users",            label: "المساهمين",      icon: Users           },
+  { href: "/admin/dashboard",        label: "الرئيسية",         icon: LayoutDashboard },
+  { href: "/admin/projects",         label: "المشاريع",         icon: Building2       },
+  { href: "/admin/users",            label: "المساهمين",        icon: Users           },
   { href: "/admin/shareholder-units",label: "مساهمين المشاريع", icon: Key             },
-  { href: "/admin/ownerships",       label: "ملكية المساهمين",       icon: KeyRound        },
-  { href: "/admin/finance",          label: "الماليه",        icon: Wallet          },
-  { href: "/admin/expenses",         label: "المصاريف",       icon: Receipt         },
-  { href: "/admin/apartment-sales",  label: "مبيعات الشقق",   icon: Home            },
-  { href: "/admin/analysis",         label: "التحليلات",      icon: BarChart3       },
-  { href: "/admin/contracts",        label: "عقود الملكية",   icon: FileText        },
-  { href: "/admin/documents",        label: "الوثائق",         icon: FileText        },
+  { href: "/admin/ownerships",       label: "ملكية المساهمين",  icon: KeyRound        },
+  { href: "/admin/finance",          label: "الماليه",          icon: Wallet          },
+  { href: "/admin/expenses",         label: "المصاريف",         icon: Receipt         },
+  { href: "/admin/apartment-sales",  label: "مبيعات الشقق",    icon: Home            },
+  { href: "/admin/analysis",         label: "التحليلات",        icon: BarChart3       },
+  { href: "/admin/contracts",        label: "عقود الملكية",     icon: FileText        },
+  { href: "/admin/documents",        label: "الوثائق",          icon: FileText        },
   { href: "/admin/full-reports",     label: "التقارير الشاملة", icon: BarChart3       },
+  { href: "/admin/reports",          label: "التقارير المالية", icon: BarChart3       },
+
 ];
 
 const shareholderNav: NavItem[] = [

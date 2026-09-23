@@ -633,11 +633,13 @@ export const api = {
   },
 
   finances: {
-    list: (params?: { unitId?: number; shareholderId?: number; type?: FinanceType }) => {
+    list: (params?: { unitId?: number; shareholderId?: number; type?: FinanceType; fromDate?: string; toDate?: string }) => {
       const q = new URLSearchParams();
       if (params?.unitId        !== undefined) q.set("unitId",        String(params.unitId));
       if (params?.shareholderId !== undefined) q.set("shareholderId", String(params.shareholderId));
       if (params?.type          !== undefined) q.set("type",          String(params.type));
+      if (params?.fromDate)                    q.set("fromDate",      params.fromDate);
+      if (params?.toDate)                      q.set("toDate",        params.toDate);
       const qs = q.toString();
       return request<FinanceDto[]>(`/Finances${qs ? "?" + qs : ""}`);
     },
@@ -655,6 +657,11 @@ export const api = {
       request<ShareholderFinanceReportDto[]>("/Finances/shareholders-report"),
     shareholderReport: (shareholderId: number) =>
       request<ShareholderFinanceReportDto>(`/Finances/shareholders-report/${shareholderId}`),
+    // مصاريف المساهم مع تفاصيل الجرود — الـ API الجديد
+    myProjectExpenses: (shareholderId: number) =>
+      request<import("./types").MyProjectExpensesResponseDto>(
+        `/Finances/my-project-expenses?shareholderId=${shareholderId}`
+      ),
   },
   // ─── Reports (تقارير شاملة) ──────────────────────────────────────────────
   reports: {
@@ -666,6 +673,9 @@ export const api = {
       request<import("./types").ProjectComprehensiveReportDto>(`/Reports/project/${unitId}`),
     allProjects: () =>
       request<import("./types").ProjectComprehensiveReportDto[]>("/Reports/all-projects"),
+    // التقرير المالي الجديد
+    financialStatement: () =>
+      request<import("./types").FinancialStatementDto[]>("/Reports/financial-statement/all-projects"),
   },
 
   contracts: {

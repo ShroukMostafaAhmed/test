@@ -617,19 +617,22 @@ async function handlePay(e: React.FormEvent) {
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm" style={{ tableLayout: "fixed" }}>
                   <colgroup>
-                  <col style={{ width: "6%" }} /><col style={{ width: "14%" }} /><col style={{ width: "32%" }} />
-                  <col style={{ width: "13%" }} /><col style={{ width: "20%" }} /><col style={{ width: "15%" }} />
+                <col style={{ width: "6%" }} />
+<col style={{ width: "14%" }} />
+<col style={{ width: "42%" }} />
+<col style={{ width: "14%" }} />
+<col style={{ width: "24%" }} />
                   </colgroup>
                   <thead>
                     <tr style={{ borderBottom: "2px solid var(--card-border)" }}>
-                    {["م", "التاريخ", "الوصف", "النوع", "المبلغ", "إجراءات"].map((h, i) => (
-                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 || i === 5 ? "center" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
+                    {["م", "التاريخ", "الوصف", "النوع", "المبلغ"].map((h, i) => (
+                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 ? "center" : i === 4 ? "left" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
                    ))}
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={7} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
+                      <tr><td colSpan={5} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
                     ) : filtered.map((f, i) => {
                       const isDebt  = f.type === FinanceType.Expense;
                       const rawDate = f.date ?? "";
@@ -660,45 +663,41 @@ async function handlePay(e: React.FormEvent) {
                               {isDebt ? "مديونية" : "دفعة"}
                             </span>
                           </td>
-                         <td style={{ padding: "12px", textAlign: "right", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: isDebt ? "#ef4444" : "#10b981" }}>
+                         <td style={{ padding: "12px", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: isDebt ? "#ef4444" : "#10b981", textAlign: "left", direction: "ltr" }}>
   {isDebt ? "− " : "+ "}{formatCurrency(f.amount)}
 </td>
                          
-                          <td style={{ padding: "12px", textAlign: "center" }}>
-                            <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
-                              <button onClick={() => openEdit(f)} className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ color: "#6366f1" }}
-                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(99,102,241,.12)"; }}
-                                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button onClick={() => setDeleteId(f.id)} className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ color: "#ef4444" }}
-                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,.12)"; }}
-                                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
+                         
                         </tr>
                       );
                     })}
                   </tbody>
-                  {filtered.length > 0 && (
-                    <tfoot>
-                      <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(128,128,128,.05)" }}>
-                       <td colSpan={4} style={{ padding: "12px 16px", fontSize: 14, fontWeight: 700, textAlign: "right", color: "var(--foreground)" }}>الإجمالي</td>
-<td colSpan={2} style={{ padding: "12px 16px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                            {totalDebt > 0 && <span style={{ color: "#ef4444", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" }}>− {formatCurrency(totalDebt)}</span>}
-                            {totalPaid > 0 && <span style={{ color: "#10b981", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" }}>+ {formatCurrency(totalPaid)}</span>}
-                            <span style={{ color: remaining > 0 ? "#f59e0b" : "#10b981", fontWeight: 800, fontSize: 15, whiteSpace: "nowrap" }}>
-                              = {remaining > 0 ? "متبقي " : "مسدَّد "}{formatCurrency(Math.abs(remaining))}
-                            </span>
-                            <span style={{ fontSize: 11, color: "var(--muted)", marginRight: "auto" }}>{filtered.length} حركة</span>
-                          </div>
-                        </td>
-                      </tr>
-                    </tfoot>
-                  )}
+                {filtered.length > 0 && (
+  <tfoot>
+    <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(128,128,128,.05)" }}>
+      <td colSpan={4} style={{ padding: "12px 16px", fontSize: 14, fontWeight: 700, textAlign: "right", color: "var(--foreground)", verticalAlign: "middle" }}>
+        الإجمالي <span style={{ fontSize: 11, fontWeight: 400, color: "var(--muted)" }}>({filtered.length} حركة)</span>
+      </td>
+      <td style={{ padding: "12px 16px", verticalAlign: "middle" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, direction: "ltr" }}>
+          {totalDebt > 0 && (
+            <span style={{ color: "#ef4444", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap" }}>
+              − {formatCurrency(totalDebt)}
+            </span>
+          )}
+          {totalPaid > 0 && (
+            <span style={{ color: "#10b981", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap" }}>
+              + {formatCurrency(totalPaid)}
+            </span>
+          )}
+          <span style={{ color: remaining > 0 ? "#f59e0b" : "#10b981", fontWeight: 800, fontSize: 13, whiteSpace: "nowrap" }}>
+            = {remaining > 0 ? "متبقي " : "مسدَّد "}{formatCurrency(Math.abs(remaining))}
+          </span>
+        </div>
+      </td>
+    </tr>
+  </tfoot>
+)}
                 </table>
               </div>
             </div>
@@ -1144,13 +1143,13 @@ async function handlePay(e: React.FormEvent) {
           </div>
           {/* التاريخ + المبلغ */}
           <div className="grid grid-cols-2 gap-3">
-           <div>
+          <div>
             <label className="block text-xs font-bold mb-1.5" style={{ color: "var(--muted)" }}>
               التاريخ <span className="text-red-400">*</span>
             </label>
             <input type="date" required value={form.date}
-              onChange={e => setForm(p => ({ ...p, date: e.target.value }))}
-              className={ic} style={iStyle()} />
+              readOnly
+              className={ic} style={{ ...iStyle(), opacity: .75, cursor: "not-allowed" }} />
            </div>
           <div>
            <label className="block text-xs font-bold mb-1.5" style={{ color: "var(--muted)" }}>المبلغ (ج.م) <span className="text-red-400">*</span></label>
