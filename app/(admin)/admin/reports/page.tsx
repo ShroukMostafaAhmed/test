@@ -41,7 +41,7 @@ export default function AdminReportsPage() {
     finally { setLoading(false); }
   }, []);
 
-  /* فلترة actionsHistory بالتاريخ للعرض فقط */
+  /* فلترة actionsHistory بالتاريخ */
   const data = useMemo((): FinancialStatementDto[] => {
     if (!raw.length) return raw;
     const from = new Date(fromDate).getTime();
@@ -49,21 +49,21 @@ export default function AdminReportsPage() {
     return raw.map(r => ({
       ...r,
       actionsHistory: r.actionsHistory.filter(a => {
-        // مصروفات الأرض (0001) دايماً تظهر
+        // مصروفات الأرض (0001) دايماً تظهر — تكلفة ثابتة
         if (!a.date || a.date.startsWith("0001")) return true;
         const t = new Date(a.date).getTime();
         return t >= from && t <= to;
       }),
-    }));
+    })).filter(r => r.actionsHistory.length > 0);
   }, [raw, fromDate, toDate]);
 
-  /* لكل مشروع: الإجمالي من totals (الأدق)، التفصيل من actionsHistory */
+  /* لكل مشروع: الإجمالي من actionsHistory المفلتر */
   const unitReports = useMemo(() => data.map(r => {
     const expenses = r.actionsHistory.filter(a => a.category === "Expense");
     const revenues = r.actionsHistory.filter(a => a.category === "Revenue");
-    // الإجمالي من totals دايماً صح
-    const totalExp = r.totals.totalExpenses;
-    const totalRev = r.totals.totalRevenues;
+    // الإجمالي من الـ history المفلتر — بيتغير مع التاريخ
+    const totalExp = expenses.reduce((s, a) => s + a.amount, 0);
+    const totalRev = revenues.reduce((s, a) => s + a.amount, 0);
     return { r, expenses, revenues, totalExp, totalRev };
   }).filter(u => u.totalExp > 0 || u.totalRev > 0), [data]);
 
@@ -186,16 +186,15 @@ export default function AdminReportsPage() {
               </thead>
               <tbody>
                 {unitReports.map(({ r, expenses, revenues, totalExp, totalRev }, idx) => {
-                  const maxRows = Math.max(revenues.length, 1);
+                  const maxRows = Math.max(expenses.length, revenues.length, 1);
                   return (
                     <>
-                      {/* header المشروع */}
+                      {/* header المشروع — اسم المشروع + إجماليات */}
                       <tr key={`h-${r.unitId}`} style={{
                         borderTop: idx > 0 ? "2px solid var(--card-border)" : "none",
                         background: "rgba(99,102,241,.04)",
                       }}>
-                        {/* يمين: اسم المشروع + إجمالي مصروفاته */}
-                        <td style={{ padding: "8px 14px", borderLeft: "2px solid var(--card-border)", verticalAlign: "top" }}>
+                        <td style={{ padding: "8px 14px", borderLeft: "2px solid var(--card-border)" }}>
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold" style={{ color: "#6366f1" }}>
                               {r.unitName ?? `مشروع ${r.unitId}`}
@@ -205,60 +204,50 @@ export default function AdminReportsPage() {
                               {formatCurrency(totalExp)}
                             </span>
                           </div>
-                          {/* تفصيل المصروفات */}
-                          {expenses.length > 0 && (
-                            <div className="mt-1 space-y-0.5">
-                              {expenses.map((e, i) => (
-                                <div key={i} className="flex items-center justify-between text-[11px]">
-                                  <span style={{ color: "var(--muted)" }}>
-                                    {e.title || e.actionTypeArabic}
-                                  </span>
-                                  <span style={{ color: "#ef4444" }}>{formatCurrency(e.amount)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {/* لو مفيش history للمصروفات في الفترة */}
-                          {expenses.length === 0 && r.totals.totalExpenses > 0 && (
-                            <div className="mt-1 space-y-0.5">
-                              {r.expensesBreakdown.purchasePrice > 0 && (
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span style={{ color: "var(--muted)" }}>ثمن الشراء</span>
-                                  <span style={{ color: "#ef4444" }}>{formatCurrency(r.expensesBreakdown.purchasePrice)}</span>
-                                </div>
-                              )}
-                              {r.expensesBreakdown.commission > 0 && (
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span style={{ color: "var(--muted)" }}>عمولة</span>
-                                  <span style={{ color: "#ef4444" }}>{formatCurrency(r.expensesBreakdown.commission)}</span>
-                                </div>
-                              )}
-                              {r.totals.totalOperationalExpenses > 0 && (
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span style={{ color: "var(--muted)" }}>مصاريف تشغيلية</span>
-                                  <span style={{ color: "#ef4444" }}>{formatCurrency(r.totals.totalOperationalExpenses)}</span>
-                                </div>
-                              )}
-                            </div>
-                          )}
                         </td>
-                        {/* شمال: اسم المشروع */}
-                        <td style={{ padding: "8px 14px", verticalAlign: "top" }}>
+                        <td style={{ padding: "8px 14px" }}>
                           <span className="text-xs font-bold" style={{ color: "#6366f1" }}>
                             {r.unitName ?? `مشروع ${r.unitId}`}
                           </span>
                         </td>
                       </tr>
 
-                      {/* صفوف الإيرادات */}
+                      {/* صفوف المصروفات والإيرادات جنب بعض */}
                       {Array.from({ length: maxRows }).map((_, i) => {
+                        const exp = expenses[i];
                         const rev = revenues[i];
                         return (
                           <tr key={`r-${r.unitId}-${i}`}
                             style={{ borderBottom: "1px solid var(--card-border)" }}
                             onMouseEnter={e => e.currentTarget.style.background = "rgba(128,128,128,.03)"}
                             onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                            <td style={{ borderLeft: "2px solid var(--card-border)", padding: "0" }} />
+                            {/* عمود المصروف */}
+                            <td style={{ padding: "6px 14px", borderLeft: "2px solid var(--card-border)" }}>
+                              {exp && (
+                                <div className="flex items-center justify-between">
+                                  <div className="min-w-0">
+                                    <p className="text-xs" style={{ color: "var(--foreground)" }}>
+                                      {exp.title || exp.actionTypeArabic}
+                                    </p>
+                                    <p className="text-[10px]" style={{ color: "var(--muted)" }}>
+                                      {exp.date && !exp.date.startsWith("0001")
+                                        ? formatDate(exp.date)
+                                        : ""}
+                                      {exp.actionTypeArabic && (
+                                        <span className="mr-1 px-1 rounded"
+                                          style={{ background: "rgba(239,68,68,.1)", color: "#ef4444" }}>
+                                          {exp.actionTypeArabic}
+                                        </span>
+                                      )}
+                                    </p>
+                                  </div>
+                                  <span className="text-xs font-bold shrink-0 mr-2" style={{ color: "#ef4444" }}>
+                                    {formatCurrency(exp.amount)}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            {/* عمود الإيراد */}
                             <td style={{ padding: "6px 14px" }}>
                               {rev && (
                                 <div className="flex items-center justify-between">
