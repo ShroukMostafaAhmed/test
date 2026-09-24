@@ -163,289 +163,76 @@ export const api = {
   },
 
   shareholders: {
-    list: () => withFallback(
-      () =>request<ShareholderDto[]>("/Shareholders"),
-      () => [..._shareholders]
-    ),
-    get: (id: number) => withFallback(
-      () => request<ShareholderDto>(`/Shareholders/${id}`),
-      () => {
-        const s = _shareholders.find((x) => x.id === id);
-        if (!s) throw new Error("Not found");
-        return s;
-      }
-    ),
-    create: (data: CreateShareholderDto) => withFallback(
-      () => request<ShareholderDto>("/Shareholders", { method: "POST", body: JSON.stringify(data) }),
-      () => {
-        const s: ShareholderDto = {
-          id: _nextId++,
-          fullName:   data.fullName   ?? null,
-          nationalId: data.nationalId ?? null,
-          phone:      data.phone      ?? null,
-          email:      data.email      ?? null,
-          address:    data.address    ?? null,
-          createdAt:  new Date().toISOString(),
-          isActive:   true,
-        };
-        _shareholders = [..._shareholders, s];
-        return s;
-      }
-    ),
-    update: (id: number, data: UpdateShareholderDto) => withFallback(
-      () => request<ShareholderDto>(`/Shareholders/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-      () => {
-        _shareholders = _shareholders.map((s) => s.id === id ? { ...s, ...data } : s);
-        return _shareholders.find((s) => s.id === id)!;
-      }
-    ),
-    delete: (id: number) => withFallback(
-      () => request<void>(`/Shareholders/${id}`, { method: "DELETE" }),
-      () => { _shareholders = _shareholders.filter((s) => s.id !== id); }
-    ),
+    list: () => request<ShareholderDto[]>("/Shareholders"),
+    get: (id: number) => request<ShareholderDto>(`/Shareholders/${id}`),
+    create: (data: CreateShareholderDto) =>
+      request<ShareholderDto>("/Shareholders", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateShareholderDto) =>
+      request<ShareholderDto>(`/Shareholders/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: number) =>
+      request<void>(`/Shareholders/${id}`, { method: "DELETE" }),
   },
 
   units: {
-    list: () => withFallback(
-      () => request<UnitDto[]>("/Units"),
-      () => [..._units]
-    ),
-    get: (id: number) => withFallback(
-      () => request<UnitDto>(`/Units/${id}`),
-      () => {
-        const u = _units.find((x) => x.id === id);
-        if (!u) throw new Error("Not found");
-        return u;
-      }
-    ),
-    byShareholder: (shareholderId: number) => withFallback(
-      () => request<ShareholderFullDto>(`/Units/by-shareholder/${shareholderId}`),
-      () => ({
-        shareholderId,
-        shareholderName: _shareholders.find(s => s.id === shareholderId)?.fullName ?? null,
-        nationalId: _shareholders.find(s => s.id === shareholderId)?.nationalId ?? null,
-        units: _shareholderUnits
-          .filter(s => s.shareholderId === shareholderId)
-          .map(s => ({
-            unitId: s.unitId, unitName: s.unitName, unitCode: null,
-            sharesCount: s.sharesCount, sharePercentage: 0,
-            remainingSharePercentage: 0, apartments: [],
-          })),
-      })
-    ),
-    create: (data: CreateUnitDto) => withFallback(
-      () => request<UnitDto>("/Units", { method: "POST", body: JSON.stringify(data) }),
-      () => {
-        const u: UnitDto = {
-          id: _nextId++,
-          code:               data.code               ?? null,
-          name:               data.name               ?? null,
-          description:        data.description        ?? null,
-          totalApartments:    data.totalApartments    ?? 0,
-          numFloors:          data.numFloors          ?? 0,
-          numApartmentsFloor: data.numApartmentsFloor ?? null,
-          address:            data.address            ?? null,
-        };
-        _units = [..._units, u];
-        return u;
-      }
-    ),
-    update: (id: number, data: UpdateUnitDto) => withFallback(
-      () => request<UnitDto>(`/Units/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-      () => {
-        _units = _units.map((u) => u.id === id ? {
-          ...u,
-          name:               data.name               ?? u.name,
-          description:        data.description        ?? u.description,
-          totalApartments:    data.totalApartments    ?? u.totalApartments,
-          numFloors:          data.numFloors          ?? u.numFloors,
-          numApartmentsFloor: data.numApartmentsFloor ?? u.numApartmentsFloor,
-          address:            data.address            ?? u.address,
-        } : u);
-        return _units.find((u) => u.id === id)!;
-      }
-    ),
-    delete: (id: number) => withFallback(
-      () => request<void>(`/Units/${id}`, { method: "DELETE" }),
-      () => { _units = _units.filter((u) => u.id !== id); }
-    ),
+    list: () => request<UnitDto[]>("/Units"),
+    get: (id: number) => request<UnitDto>(`/Units/${id}`),
+    byShareholder: (shareholderId: number) =>
+      request<ShareholderFullDto>(`/Units/by-shareholder/${shareholderId}`),
+    create: (data: CreateUnitDto) =>
+      request<UnitDto>("/Units", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateUnitDto) =>
+      request<UnitDto>(`/Units/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: number) =>
+      request<void>(`/Units/${id}`, { method: "DELETE" }),
   },
 
   apartments: {
-    list: () => withFallback(
-      () => request<ApartmentDto[]>("/Apartments"),
-      () => [..._apartments]
-    ),
-    get: (id: number) => withFallback(
-      () => request<ApartmentDto>(`/Apartments/${id}`),
-      () => {
-        const a = _apartments.find((x) => x.id === id);
-        if (!a) throw new Error("Not found");
-        return a;
-      }
-    ),
-    byUnit: (unitId: number) => withFallback(
-      () => request<ApartmentDto[]>(`/Apartments/by-unit/${unitId}`),
-      () => _apartments.filter((a) => a.unitId === unitId)
-    ),
-    availableByUnit: (unitId: number) => withFallback(
-      () => request<import("./types").AvailableApartmentDto[]>(`/Apartments/available-by-unit/${unitId}`),
-      () => _apartments.filter(a => a.unitId === unitId).map(a => ({
-        apartmentId: a.id, apartmentNumber: a.apartmentNumber,
-        floor: a.floor, unitId: a.unitId, unitName: a.unitName, unitCode: null,
-        status: a.status, statusName: null,
-        totalOwnershipPercentage: 0, remainingOwnershipPercentage: 100,
-        currentShareholderOwnershipPercentage: 0,
-      }))
-    ),
+    list: () => request<ApartmentDto[]>("/Apartments"),
+    get: (id: number) => request<ApartmentDto>(`/Apartments/${id}`),
+    byUnit: (unitId: number) => request<ApartmentDto[]>(`/Apartments/by-unit/${unitId}`),
+    availableByUnit: (unitId: number) =>
+      request<import("./types").AvailableApartmentDto[]>(`/Apartments/available-by-unit/${unitId}`),
     availableForShareholder: (shareholderId: number, unitId?: number) => {
       const q = unitId !== undefined ? `?unitId=${unitId}` : "";
       return request<import("./types").AvailableApartmentDto[]>(
         `/Apartments/available-for-shareholder/${shareholderId}${q}`
       );
     },
-    create: (data: CreateApartmentDto) => withFallback(
-      () => request<ApartmentDto>("/Apartments", { method: "POST", body: JSON.stringify(data) }),
-      () => {
-        const unit = _units.find((u) => u.id === data.unitId);
-        const a: ApartmentDto = {
-          id:              _nextId++,
-          apartmentNumber: data.apartmentNumber ?? null,
-          floor:           data.floor           ?? null,
-          unitId:          data.unitId          ?? 0,
-          unitName:        unit?.name           ?? null,
-          status:          data.status          ?? 0,
-          statusName:      null,
-        };
-        _apartments = [..._apartments, a];
-        return a;
-      }
-    ),
-    update: (id: number, data: UpdateApartmentDto) => withFallback(
-      () => request<ApartmentDto>(`/Apartments/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-      () => {
-        _apartments = _apartments.map((a) => a.id === id ? { ...a, ...data } : a);
-        return _apartments.find((a) => a.id === id)!;
-      }
-    ),
-    delete: (id: number) => withFallback(
-      () => request<void>(`/Apartments/${id}`, { method: "DELETE" }),
-      () => { _apartments = _apartments.filter((a) => a.id !== id); }
-    ),
+    create: (data: CreateApartmentDto) =>
+      request<ApartmentDto>("/Apartments", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateApartmentDto) =>
+      request<ApartmentDto>(`/Apartments/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: number) =>
+      request<void>(`/Apartments/${id}`, { method: "DELETE" }),
   },
 
   ownerships: {
-    list: () => withFallback(
-      () => request<ApartmentOwnershipDto[]>("/ApartmentOwnerships"),
-      () => [..._ownerships]
-    ),
-    get: (id: number) => withFallback(
-      () => request<ApartmentOwnershipDto>(`/ApartmentOwnerships/${id}`),
-      () => {
-        const o = _ownerships.find((x) => x.id === id);
-        if (!o) throw new Error("Not found");
-        return o;
-      }
-    ),
-    byApartment: (apartmentId: number) => withFallback(
-      () => request<ApartmentOwnershipDto[]>(`/ApartmentOwnerships/by-apartment/${apartmentId}`),
-      () => _ownerships.filter((o) => o.apartmentId === apartmentId)
-    ),
-    byShareholder: (shareholderId: number) => withFallback(
-      () => request<ApartmentOwnershipDto[]>(`/ApartmentOwnerships/by-shareholder/${shareholderId}`),
-      () => _ownerships.filter((o) => o.shareholderId === shareholderId)
-    ),
-    create: (data: CreateApartmentOwnershipDto) => withFallback(
-      () => request<ApartmentOwnershipDto>("/ApartmentOwnerships", { method: "POST", body: JSON.stringify(data) }),
-      () => {
-        const apt = _apartments.find((a) => a.id === data.apartmentId);
-        const sh  = _shareholders.find((s) => s.id === data.shareholderId);
-        const o: ApartmentOwnershipDto = {
-          id:                  _nextId++,
-          apartmentId:         data.apartmentId         ?? 0,
-          apartmentNumber:     apt?.apartmentNumber     ?? null,
-          shareholderId:       data.shareholderId       ?? 0,
-          shareholderName:     sh?.fullName             ?? null,
-          ownershipPercentage: data.ownershipPercentage ?? 0,
-        };
-        _ownerships = [..._ownerships, o];
-        return o;
-      }
-    ),
-    update: (id: number, data: UpdateApartmentOwnershipDto) => withFallback(
-      () => request<ApartmentOwnershipDto>(`/ApartmentOwnerships/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-      () => {
-        _ownerships = _ownerships.map((o) => o.id === id ? { ...o, ...data } : o);
-        return _ownerships.find((o) => o.id === id)!;
-      }
-    ),
-    delete: (id: number) => withFallback(
-      () => request<void>(`/ApartmentOwnerships/${id}`, { method: "DELETE" }),
-      () => { _ownerships = _ownerships.filter((o) => o.id !== id); }
-    ),
+    list: () => request<ApartmentOwnershipDto[]>("/ApartmentOwnerships"),
+    get: (id: number) => request<ApartmentOwnershipDto>(`/ApartmentOwnerships/${id}`),
+    byApartment: (apartmentId: number) =>
+      request<ApartmentOwnershipDto[]>(`/ApartmentOwnerships/by-apartment/${apartmentId}`),
+    byShareholder: (shareholderId: number) =>
+      request<ApartmentOwnershipDto[]>(`/ApartmentOwnerships/by-shareholder/${shareholderId}`),
+    create: (data: CreateApartmentOwnershipDto) =>
+      request<ApartmentOwnershipDto>("/ApartmentOwnerships", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateApartmentOwnershipDto) =>
+      request<ApartmentOwnershipDto>(`/ApartmentOwnerships/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: number) =>
+      request<void>(`/ApartmentOwnerships/${id}`, { method: "DELETE" }),
   },
 
   shareholderUnits: {
-    list: () => withFallback(
-      () => request<ShareholderUnitDto[]>("/ShareholderUnits"),
-      () => [..._shareholderUnits]
-    ),
-    get: (id: number) => withFallback(
-      () => request<ShareholderUnitDto>(`/ShareholderUnits/${id}`),
-      () => {
-        const s = _shareholderUnits.find(x => x.id === id);
-        if (!s) throw new Error("Not found");
-        return s;
-      }
-    ),
-    byUnit: (unitId: number) => withFallback(
-      () => request<ShareholderUnitDto[]>(`/ShareholderUnits/by-unit/${unitId}`),
-      () => _shareholderUnits.filter(s => s.unitId === unitId)
-    ),
-    byShareholder: (shareholderId: number) => withFallback(
-      () => request<ShareholderFullDto>(`/ShareholderUnits/by-shareholder/${shareholderId}`),
-      () => ({
-        shareholderId,
-        shareholderName: null,
-        nationalId: null,
-        units: _shareholderUnits
-          .filter(s => s.shareholderId === shareholderId)
-          .map(s => ({
-            unitId: s.unitId, unitName: s.unitName, unitCode: null,
-            sharesCount: s.sharesCount, sharePercentage: 0, apartments: [],
-          })),
-      })
-    ),
-    create: (data: CreateShareholderUnitDto) => withFallback(
-      () => request<ShareholderUnitDto>("/ShareholderUnits", { method: "POST", body: JSON.stringify(data) }),
-      () => {
-        const sh   = _shareholders.find(s => s.id === data.shareholderId);
-        const unit = _units.find(u => u.id === data.unitId);
-        const entry: ShareholderUnitDto = {
-          id: _nextId++,
-          shareholderId: data.shareholderId,
-          unitId: data.unitId,
-          shareholderName: sh?.fullName ?? null,
-          unitName: unit?.name ?? null,
-          sharesCount: data.sharesCount,
-        };
-        _shareholderUnits = [..._shareholderUnits, entry];
-        return entry;
-      }
-    ),
-    update: (id: number, data: UpdateShareholderUnitDto) => withFallback(
-      () => request<ShareholderUnitDto>(`/ShareholderUnits/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-      () => {
-        _shareholderUnits = _shareholderUnits.map(s =>
-          s.id === id ? { ...s, sharesCount: data.sharesCount } : s
-        );
-        return _shareholderUnits.find(s => s.id === id)!;
-      }
-    ),
-    delete: (id: number) => withFallback(
-      () => request<void>(`/ShareholderUnits/${id}`, { method: "DELETE" }),
-      () => { _shareholderUnits = _shareholderUnits.filter(s => s.id !== id); }
-    ),
+    list: () => request<ShareholderUnitDto[]>("/ShareholderUnits"),
+    get: (id: number) => request<ShareholderUnitDto>(`/ShareholderUnits/${id}`),
+    byUnit: (unitId: number) => request<ShareholderUnitDto[]>(`/ShareholderUnits/by-unit/${unitId}`),
+    byShareholder: (shareholderId: number) =>
+      request<ShareholderFullDto>(`/ShareholderUnits/by-shareholder/${shareholderId}`),
+    create: (data: CreateShareholderUnitDto) =>
+      request<ShareholderUnitDto>("/ShareholderUnits", { method: "POST", body: JSON.stringify(data) }),
+    update: (id: number, data: UpdateShareholderUnitDto) =>
+      request<ShareholderUnitDto>(`/ShareholderUnits/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+    delete: (id: number) =>
+      request<void>(`/ShareholderUnits/${id}`, { method: "DELETE" }),
   },
 
   apartmentSales: {
