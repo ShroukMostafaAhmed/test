@@ -158,7 +158,7 @@ export default function ShareholderUnitsPage() {
               const shares = shareholderUnits.filter(su => su.unitId === u.id).reduce((s,su)=>s+su.sharesCount,0);
               return (
                <option key={u.id} value={u.id}>
-  {u.name ?? u.code} — {count} مساهم · {shares.toLocaleString("ar-EG", { maximumFractionDigits: 2 })} سهم
+  {u.name ?? u.code} — {count} مساهم · {shares} سهم
 </option>
               );
             })}
@@ -301,7 +301,7 @@ export default function ShareholderUnitsPage() {
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-2">
 <span className="text-lg font-bold" style={{ color:"#6366f1" }}>
-  {su.sharesCount.toLocaleString("ar-EG", { maximumFractionDigits: 4 })}
+  {su.sharesCount}
 </span>                        <span className="text-xs" style={{ color:"var(--muted)" }}>سهم</span>
                       </div>
                     </td>
@@ -336,7 +336,7 @@ export default function ShareholderUnitsPage() {
               style={{ borderColor:"var(--card-border)", background:"rgba(128,128,128,.04)", color:"var(--muted)" }}>
               <span>إجمالي الأسهم في النتائج</span>
               <span className="font-bold" style={{ color:"#6366f1" }}>
-  {filtered.reduce((s,su)=>s+su.sharesCount,0).toLocaleString("ar-EG", { maximumFractionDigits: 4 })} سهم
+  {filtered.reduce((s,su)=>s+su.sharesCount,0)} سهم
 </span>
             </div>
           )}
