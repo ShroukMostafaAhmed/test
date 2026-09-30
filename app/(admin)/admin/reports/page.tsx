@@ -140,7 +140,7 @@ export default function AdminReportsPage() {
       {loaded && !loading && unitReports.length > 0 && (
         <>
           {/* كروت الإجمالي العام */}
-          <div className="grid grid-cols-3 gap-3 mb-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
             {[
               { label: "إجمالي المصروفات", value: grandExp, clr: "#ef4444", icon: TrendingDown },
               { label: "إجمالي الإيرادات", value: grandRev, clr: "#10b981", icon: TrendingUp   },
@@ -150,9 +150,9 @@ export default function AdminReportsPage() {
                 <div className="p-2.5 rounded-xl shrink-0" style={{ background: `${clr}15` }}>
                   <Icon className="w-5 h-5" style={{ color: clr }} />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium mb-0.5" style={{ color: "var(--muted)" }}>{label}</p>
-                  <p className="text-lg font-bold" style={{ color: clr }}>
+                  <p className="text-base sm:text-lg font-bold break-all" style={{ color: clr }}>
                     {grandNet < 0 && label === "الصافي" ? "− " : ""}{formatCurrency(Math.abs(value))}
                   </p>
                 </div>

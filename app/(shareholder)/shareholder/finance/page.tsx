@@ -160,16 +160,16 @@ export default function ShareholderFinancePage() {
                   <div className="border-t px-5 pb-5 pt-3 space-y-4" style={{ borderColor: "var(--card-border)" }}>
 
                     {/* كروت الملخص */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                       {[
                         { label: "إجمالي التكلفة",    value: p.owedAmount,   clr: "#ef4444" },
                         { label: "حصتي من المصاريف",  value: totalShare,     clr: "#6366f1" },
                         { label: "دفعت",              value: p.paidAmount,   clr: "#10b981" },
                         { label: "الدين المتبقي",     value: p.debtAmount,   clr: hasDebt ? "#f59e0b" : "#10b981" },
                       ].map(({ label, value, clr }) => (
-                        <div key={label} className="rounded-xl p-3 text-center" style={{ background: `${clr}10` }}>
-                          <p className="text-[10px] font-medium mb-1" style={{ color: "var(--muted)" }}>{label}</p>
-                          <p className="text-sm font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
+                        <div key={label} className="rounded-xl p-3 overflow-hidden" style={{ background: `${clr}10` }}>
+                          <p className="text-[11px] font-medium mb-1" style={{ color: "var(--muted)" }}>{label}</p>
+                          <p className="text-sm font-bold break-all" style={{ color: clr }}>{formatCurrency(value)}</p>
                         </div>
                       ))}
                     </div>
@@ -195,10 +195,10 @@ export default function ShareholderFinancePage() {
                             { label: "نصيبي",            value: pendingAudit.shareholderAuditShare,  clr: "#f59e0b" },
                             { label: "دفعت",             value: pendingAudit.shareholderAuditPaid,   clr: "#10b981" },
                           ].map(({ label, value, clr }, i) => (
-                            <div key={label} className="p-3 text-center"
+                            <div key={label} className="p-2 text-center overflow-hidden"
                               style={{ borderRight: i > 0 ? "1px solid rgba(245,158,11,.15)" : "none" }}>
                               <p className="text-[10px]" style={{ color: "var(--muted)" }}>{label}</p>
-                              <p className="text-sm font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
+                              <p className="text-xs font-bold break-all" style={{ color: clr }}>{formatCurrency(value)}</p>
                             </div>
                           ))}
                         </div>
@@ -212,7 +212,8 @@ export default function ShareholderFinancePage() {
                           style={{ background: "rgba(99,102,241,.06)", color: "#6366f1" }}>
                           تفصيل الجرود المقفولة
                         </div>
-                        <table className="w-full text-xs">
+                        <div className="overflow-x-auto">
+                        <table className="w-full text-xs" style={{ minWidth: 340 }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
                               {["الجرد", "الفترة", "نصيبي", "دفعت", "متبقي"].map((h, i) => (
@@ -246,6 +247,7 @@ export default function ShareholderFinancePage() {
                               })}
                           </tbody>
                         </table>
+                        </div>
                       </div>
                     )}
 
@@ -272,7 +274,8 @@ export default function ShareholderFinancePage() {
                           لا توجد مصاريف مسجلة
                         </p>
                       ) : (
-                        <table className="w-full text-xs">
+                        <div className="overflow-x-auto">
+                        <table className="w-full text-xs" style={{ minWidth: 380 }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
                               {["م", "التاريخ", "البند", "الجرد", "إجمالي البند", "نصيبي"].map((h, i) => (
@@ -329,6 +332,7 @@ export default function ShareholderFinancePage() {
                             </tr>
                           </tfoot>
                         </table>
+                        </div>
                       )}
                     </div>
 
