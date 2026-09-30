@@ -447,14 +447,16 @@ async function handlePay(e: React.FormEvent) {
                 clr: "#6366f1", bg: "rgba(99,102,241,.1)",  icon: BadgeDollarSign,
                 sub: summary ? "مصاريف تشغيلية تراكمية" : "اختر مشروع لعرض التفاصيل" },
             ].map(({ label, value, clr, bg, icon: Icon, sub }) => (
-              <div key={label} className="rounded-2xl p-4 flex items-start gap-3" style={cStyle()}>
-                <div className="p-2.5 rounded-xl shrink-0 mt-0.5" style={{ background: bg }}>
-                  <Icon className="w-4 h-4" style={{ color: clr }} />
+              <div key={label} className="rounded-2xl p-3 sm:p-4 flex items-start gap-2 sm:gap-3 overflow-hidden" style={cStyle()}>
+                <div className="p-2 sm:p-2.5 rounded-xl shrink-0 mt-0.5" style={{ background: bg }}>
+                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: clr }} />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium mb-0.5" style={{ color: "var(--muted)" }}>{label}</p>
-                  <p className="text-lg font-bold leading-tight" style={{ color: clr }}>{formatCurrency(value)}</p>
-                  <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>{sub}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] sm:text-xs font-medium mb-0.5 truncate" style={{ color: "var(--muted)" }}>{label}</p>
+                  <p className="text-sm sm:text-lg font-bold leading-tight break-all" style={{ color: clr }}>
+                    {formatCurrency(value)}
+                  </p>
+                  <p className="text-[10px] sm:text-[11px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>{sub}</p>
                 </div>
               </div>
             ))}

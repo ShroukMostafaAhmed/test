@@ -79,13 +79,13 @@ export default function ShareholderFinancePage() {
             bg: totalDebt > 0 ? "rgba(245,158,11,.1)" : "rgba(16,185,129,.1)", icon: Wallet },
           ...(totalCredit > 0.009 ? [{ label: "الرصيد الدائن", value: totalCredit, clr: "#0ea5e9", bg: "rgba(14,165,233,.1)", icon: Wallet }] : []),
         ].map(({ label, value, clr, bg, icon: Icon }) => (
-          <div key={label} className="rounded-2xl p-4 flex items-start gap-3" style={cStyle()}>
-            <div className="p-2.5 rounded-xl shrink-0 mt-0.5" style={{ background: bg }}>
-              <Icon className="w-4 h-4" style={{ color: clr }} />
+          <div key={label} className="rounded-2xl p-3 sm:p-4 flex items-start gap-2 sm:gap-3 overflow-hidden" style={cStyle()}>
+            <div className="p-2 sm:p-2.5 rounded-xl shrink-0 mt-0.5" style={{ background: bg }}>
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: clr }} />
             </div>
-            <div>
-              <p className="text-xs font-medium mb-0.5" style={{ color: "var(--muted)" }}>{label}</p>
-              <p className="text-lg font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] sm:text-xs font-medium mb-0.5 truncate" style={{ color: "var(--muted)" }}>{label}</p>
+              <p className="text-sm sm:text-lg font-bold leading-tight break-all" style={{ color: clr }}>{formatCurrency(value)}</p>
             </div>
           </div>
         ))}
