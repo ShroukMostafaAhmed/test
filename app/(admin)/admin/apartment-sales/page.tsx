@@ -305,6 +305,7 @@ export default function ApartmentSalesPage() {
                         {s.buyerName      && <span className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{s.buyerName}</span>}
                         {s.buyerPhone     && <span className="text-xs" style={{ color: "var(--muted)" }}>📞 {s.buyerPhone}</span>}
                         {s.buyerNationalId && <span className="text-xs font-mono" style={{ color: "var(--muted)" }}>🪪 {s.buyerNationalId}</span>}
+                        {s.notes          && <span className="text-xs" style={{ color: "var(--muted)", fontStyle: "italic" }}>📝 {s.notes}</span>}
                       </div>
                     )}
 
@@ -329,7 +330,7 @@ export default function ApartmentSalesPage() {
                         <table className="w-full text-xs">
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
-                              {["#", "تاريخ الاستحقاق", "المبلغ", "الحالة", "تاريخ الدفع", ""].map((h, i) => (
+                              {["#", "تاريخ الاستحقاق", "المبلغ", "الحالة", "تاريخ الدفع", "ملاحظات", ""].map((h, i) => (
                                 <th key={i} style={{ padding: "7px 10px", color: "var(--muted)", fontWeight: 600, textAlign: i === 0 ? "center" : "right", fontSize: 10 }}>{h}</th>
                               ))}
                             </tr>
@@ -355,6 +356,9 @@ export default function ApartmentSalesPage() {
                                 </td>
                                 <td style={{ padding: "8px 10px", color: "var(--muted)" }}>
                                   {inst.paidDate ? formatDate(inst.paidDate) : "—"}
+                                </td>
+                                <td style={{ padding: "8px 10px", color: "var(--muted)", fontSize: 11, fontStyle: "italic" }}>
+                                  {inst.notes || "—"}
                                 </td>
                                 <td style={{ padding: "8px 10px", textAlign: "center" }}>
                                   {!inst.isPaid && (
