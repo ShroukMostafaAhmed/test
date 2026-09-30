@@ -39,6 +39,30 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.2s ease, color 0.2s ease;
+  font-size: 16px;
+}
+
+/* على الموبايل: فرق واضح في الحجم */
+@media (max-width: 768px) {
+  html {
+    font-size: 18px;   /* كل الـ rem بيكبر تلقائياً */
+  }
+  body {
+    font-size: 18px;
+  }
+  /* امنع الـ iOS auto-zoom على الإدخال */
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  /* النصوص الصغيرة تكبر بشكل واضح */
+  .text-xs          { font-size: 14px !important; line-height: 1.5 !important; }
+  .text-sm          { font-size: 16px !important; line-height: 1.6 !important; }
+  .text-base        { font-size: 18px !important; }
+  .text-\[10px\]    { font-size: 13px !important; }
+  .text-\[11px\]    { font-size: 13px !important; }
+  .text-\[12px\]    { font-size: 14px !important; }
+  .text-\[13px\]    { font-size: 15px !important; }
+  .text-\[14px\]    { font-size: 16px !important; }
 }
 
 /* ── Scrollbar ────────────────────────────────────── */
