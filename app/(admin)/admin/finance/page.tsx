@@ -656,6 +656,11 @@ async function handlePay(e: React.FormEvent) {
                             {f.unitName && activeUnitId === "all" && (
                               <p style={{ color: "var(--muted)", fontSize: 11, margin: "2px 0 0 0" }}>{f.unitName}</p>
                             )}
+                            {f.notes && (
+                              <p style={{ color: "var(--muted)", fontSize: 11, margin: "2px 0 0 0", fontStyle: "italic" }}>
+                                📝 {f.notes}
+                              </p>
+                            )}
                           </td>
                           <td style={{ padding: "12px", textAlign: "right" }}>
                             <span className="text-[11px] font-semibold px-2 py-1 rounded-lg"

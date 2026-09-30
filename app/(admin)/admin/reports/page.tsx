@@ -186,10 +186,10 @@ export default function AdminReportsPage() {
               </thead>
               <tbody>
                 {unitReports.map(({ r, expenses, revenues, totalExp, totalRev }, idx) => {
-                  const maxRows = Math.max(expenses.length, revenues.length, 1);
+                  const maxRows = Math.max(revenues.length, 1);
                   return (
                     <>
-                      {/* header المشروع — اسم المشروع + إجماليات */}
+                      {/* header المشروع — اسم + إجمالي المصروفات يمين، اسم شمال */}
                       <tr key={`h-${r.unitId}`} style={{
                         borderTop: idx > 0 ? "2px solid var(--card-border)" : "none",
                         background: "rgba(99,102,241,.04)",
@@ -212,42 +212,15 @@ export default function AdminReportsPage() {
                         </td>
                       </tr>
 
-                      {/* صفوف المصروفات والإيرادات جنب بعض */}
+                      {/* صفوف الإيرادات فقط — عمود المصروفات فاضي */}
                       {Array.from({ length: maxRows }).map((_, i) => {
-                        const exp = expenses[i];
                         const rev = revenues[i];
                         return (
                           <tr key={`r-${r.unitId}-${i}`}
                             style={{ borderBottom: "1px solid var(--card-border)" }}
                             onMouseEnter={e => e.currentTarget.style.background = "rgba(128,128,128,.03)"}
                             onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                            {/* عمود المصروف */}
-                            <td style={{ padding: "6px 14px", borderLeft: "2px solid var(--card-border)" }}>
-                              {exp && (
-                                <div className="flex items-center justify-between">
-                                  <div className="min-w-0">
-                                    <p className="text-xs" style={{ color: "var(--foreground)" }}>
-                                      {exp.title || exp.actionTypeArabic}
-                                    </p>
-                                    <p className="text-[10px]" style={{ color: "var(--muted)" }}>
-                                      {exp.date && !exp.date.startsWith("0001")
-                                        ? formatDate(exp.date)
-                                        : ""}
-                                      {exp.actionTypeArabic && (
-                                        <span className="mr-1 px-1 rounded"
-                                          style={{ background: "rgba(239,68,68,.1)", color: "#ef4444" }}>
-                                          {exp.actionTypeArabic}
-                                        </span>
-                                      )}
-                                    </p>
-                                  </div>
-                                  <span className="text-xs font-bold shrink-0 mr-2" style={{ color: "#ef4444" }}>
-                                    {formatCurrency(exp.amount)}
-                                  </span>
-                                </div>
-                              )}
-                            </td>
-                            {/* عمود الإيراد */}
+                            <td style={{ borderLeft: "2px solid var(--card-border)", padding: "0" }} />
                             <td style={{ padding: "6px 14px" }}>
                               {rev && (
                                 <div className="flex items-center justify-between">
