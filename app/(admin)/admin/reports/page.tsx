@@ -160,8 +160,97 @@ export default function AdminReportsPage() {
             ))}
           </div>
 
-          {/* الجدول الرئيسي */}
-          <div className="rounded-2xl border overflow-hidden" style={cStyle()}>
+          {/* ══ عرض الموبايل (< md) ══ */}
+          <div className="block md:hidden space-y-4">
+            {unitReports.map(({ r, expenses, revenues, totalExp, totalRev }) => (
+              <div key={r.unitId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
+                {/* اسم المشروع */}
+                <div className="px-4 py-3 flex items-center justify-between"
+                  style={{ background: "rgba(99,102,241,.06)" }}>
+                  <span className="font-bold text-sm" style={{ color: "#6366f1" }}>
+                    {r.unitName ?? `مشروع ${r.unitId}`}
+                  </span>
+                </div>
+
+                {/* المصروفات */}
+                <div className="px-4 py-3 border-b" style={{ borderColor: "var(--card-border)", background: "rgba(239,68,68,.03)" }}>
+                  <p className="text-xs font-bold mb-2" style={{ color: "#ef4444" }}>
+                    المصروفات — {formatCurrency(totalExp)}
+                  </p>
+                  {expenses.map((e, i) => (
+                    <div key={i} className="flex justify-between items-start py-1.5 border-b"
+                      style={{ borderColor: "rgba(239,68,68,.1)" }}>
+                      <div>
+                        <p className="text-sm" style={{ color: "var(--foreground)" }}>{e.title || e.actionTypeArabic}</p>
+                        {e.date && !e.date.startsWith("0001") && (
+                          <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{formatDate(e.date)}</p>
+                        )}
+                      </div>
+                      <span className="text-sm font-bold shrink-0 mr-3" style={{ color: "#ef4444" }}>
+                        {formatCurrency(e.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* الإيرادات */}
+                <div className="px-4 py-3" style={{ background: "rgba(16,185,129,.03)" }}>
+                  <p className="text-xs font-bold mb-2" style={{ color: "#10b981" }}>
+                    الإيرادات — {formatCurrency(totalRev)}
+                  </p>
+                  {revenues.map((rev, i) => (
+                    <div key={i} className="flex justify-between items-start py-1.5 border-b"
+                      style={{ borderColor: "rgba(16,185,129,.1)" }}>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm" style={{ color: "var(--foreground)" }}>
+                          {rev.title || rev.description}
+                          {rev.relatedEntity && (
+                            <span className="mr-1 font-semibold" style={{ color: "#6366f1" }}>
+                              ({rev.relatedEntity})
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
+                          {rev.date && !rev.date.startsWith("0001") ? formatDate(rev.date) : ""}
+                          {rev.actionTypeArabic && (
+                            <span className="mr-1 px-1.5 py-0.5 rounded text-xs"
+                              style={{ background: "rgba(16,185,129,.1)", color: "#10b981" }}>
+                              {rev.actionTypeArabic}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold shrink-0 mr-3" style={{ color: "#10b981" }}>
+                        {formatCurrency(rev.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {/* إجمالي الموبايل */}
+            <div className="rounded-2xl border overflow-hidden" style={cStyle()}>
+              <div className="px-4 py-3 flex justify-between border-b" style={{ borderColor: "var(--card-border)" }}>
+                <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>إجمالي المصروفات</span>
+                <span className="font-bold text-sm" style={{ color: "#ef4444" }}>{formatCurrency(grandExp)}</span>
+              </div>
+              <div className="px-4 py-3 flex justify-between border-b" style={{ borderColor: "var(--card-border)" }}>
+                <span className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>إجمالي الإيرادات</span>
+                <span className="font-bold text-sm" style={{ color: "#10b981" }}>{formatCurrency(grandRev)}</span>
+              </div>
+              <div className="px-4 py-4 flex justify-between"
+                style={{ background: grandNet >= 0 ? "rgba(16,185,129,.08)" : "rgba(239,68,68,.08)" }}>
+                <span className="font-bold text-base" style={{ color: "var(--foreground)" }}>الصافي</span>
+                <span className="font-bold text-base" style={{ color: grandNet >= 0 ? "#10b981" : "#ef4444" }}>
+                  {grandNet >= 0 ? "+ " : "− "}{formatCurrency(Math.abs(grandNet))}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* ══ عرض الـ Desktop (≥ md) ══ */}
+          <div className="hidden md:block rounded-2xl border overflow-hidden" style={cStyle()}>
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr>
