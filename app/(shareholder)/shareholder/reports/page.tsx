@@ -52,7 +52,7 @@ export default function ShareholderReportsPage() {
     <DashboardShell title="التقارير">
       <PageHeader
         title="تقاريري"
-        subtitle="تقارير ملكياتي المالية (للعرض والطباعة)"
+        subtitle="تقارير ملكياتي (للعرض والطباعة)"
       />
 
 
@@ -111,7 +111,7 @@ export default function ShareholderReportsPage() {
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-indigo-500" />
-            <span className="font-semibold text-slate-800">تقرير الملكيات المالية</span>
+            <span className="font-semibold text-slate-800">تقرير الملكيات </span>
             <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{filtered.length} سجل</span>
           </div>
           <span className="text-xs text-slate-400">{formatDate(new Date().toISOString())}</span>
@@ -159,9 +159,9 @@ export default function ShareholderReportsPage() {
           </div>
         )}
 
-        <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-400 flex justify-between">
-          <span> Top First House — {user?.name}</span>
-          <span>المساهم #{shareholderId} | {filtered.length} من {reportData.length} سجل</span>
+        <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-400 flex flex-wrap justify-between gap-1">
+          <span className="truncate"> Top First House — {user?.name}</span>
+          <span className="shrink-0">المساهم #{shareholderId} | {filtered.length} من {reportData.length} سجل</span>
         </div>
       </div>
     </DashboardShell>

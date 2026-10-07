@@ -190,6 +190,11 @@ export default function ShareholderHomePage() {
                       <p className="text-xs text-slate-400">شققي</p>
                       <p className="text-base font-bold text-slate-700">{project.ownerships.length}</p>
                     </div>
+                    {/* mobile: show percentage + apartments count */}
+                    <div className="flex items-center gap-2 sm:hidden">
+                      <span className="text-xs font-bold text-indigo-600">{project.totalPercentage.toFixed(1)}%</span>
+                      <span className="text-xs text-slate-400">{project.ownerships.length} شقة</span>
+                    </div>
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${isOpen ? "bg-indigo-100 text-indigo-600" : "bg-slate-100 text-slate-400"}`}>
                       {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>

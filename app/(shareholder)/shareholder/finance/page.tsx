@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { TrendingDown, Wallet, RefreshCw, AlertCircle, ChevronDown, ChevronUp, FileText, BookOpen } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { TrendingDown, Wallet, RefreshCw, AlertCircle, ChevronDown, ChevronUp, FileText, BookOpen, Building2 } from "lucide-react";
 import DashboardShell from "@/app/components/layout/DashboardShell";
 import PageHeader from "@/app/components/ui/PageHeader";
 import { Skeleton } from "@/app/components/ui/Skeleton";
@@ -13,15 +13,21 @@ import { formatCurrency, formatDate } from "@/app/lib/utils";
 function cStyle(): React.CSSProperties {
   return { background: "var(--card)", border: "1px solid var(--card-border)" };
 }
+function iStyle(): React.CSSProperties {
+  return { background: "var(--input-bg)", borderColor: "var(--input-border)", color: "var(--foreground)" };
+}
 
 export default function ShareholderFinancePage() {
   const user          = getAuthUser();
   const shareholderId = user?.shareholderId ?? null;
 
-  const [data,     setData]     = useState<MyProjectExpensesResponseDto | null>(null);
-  const [loading,  setLoading]  = useState(true);
-  const [error,    setError]    = useState("");
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [data,           setData]           = useState<MyProjectExpensesResponseDto | null>(null);
+  const [loading,        setLoading]        = useState(true);
+  const [error,          setError]          = useState("");
+  const [expanded,       setExpanded]       = useState<number | null>(null);
+  const [selectedUnitId, setSelectedUnitId] = useState<number | "all">("all");
+  // فيلتر بحث في جدول المصاريف — لكل مشروع
+  const [expSearch, setExpSearch] = useState<Record<number, string>>({});
 
   async function load() {
     if (!shareholderId) { setLoading(false); return; }
@@ -35,10 +41,26 @@ export default function ShareholderFinancePage() {
 
   useEffect(() => { load(); }, [shareholderId]); // eslint-disable-line
 
-  const totalOwed   = data?.totalOwedAmount    ?? 0;
-  const totalPaid   = data?.totalPaidAmount    ?? 0;
-  const totalDebt   = data?.totalDebtAmount    ?? 0;
-  const totalCredit = data?.totalCreditBalance ?? 0;
+  /* فلترة المشاريع حسب الاختيار */
+  const filteredProjects = useMemo(() => {
+    if (!data?.projects) return [];
+    if (selectedUnitId === "all") return data.projects;
+    return data.projects.filter(p => p.unitId === selectedUnitId);
+  }, [data, selectedUnitId]);
+
+  /* الإجماليات — إما الكل أو المشروع المختار */
+  const totalOwed   = selectedUnitId === "all"
+    ? (data?.totalOwedAmount    ?? 0)
+    : (filteredProjects[0]?.owedAmount   ?? 0);
+  const totalPaid   = selectedUnitId === "all"
+    ? (data?.totalPaidAmount    ?? 0)
+    : (filteredProjects[0]?.paidAmount   ?? 0);
+  const totalDebt   = selectedUnitId === "all"
+    ? (data?.totalDebtAmount    ?? 0)
+    : (filteredProjects[0]?.debtAmount   ?? 0);
+  const totalCredit = selectedUnitId === "all"
+    ? (data?.totalCreditBalance ?? 0)
+    : (filteredProjects[0]?.creditBalance ?? 0);
 
   if (loading) return (
     <DashboardShell title="الماليه">
@@ -91,14 +113,38 @@ export default function ShareholderFinancePage() {
         ))}
       </div>
 
+      {/* فيلتر المشروع */}
+      {data?.projects && data.projects.length > 1 && (
+        <div className="flex items-center gap-2 mb-4 no-print">
+          <Building2 className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />
+          <select
+            value={selectedUnitId}
+            onChange={e => {
+              const v = e.target.value;
+              setSelectedUnitId(v === "all" ? "all" : parseInt(v));
+              setExpanded(null);
+            }}
+            className="flex-1 px-3 py-2 rounded-xl text-sm border focus:outline-none appearance-none"
+            style={iStyle()}>
+            <option value="all">كل المشاريع ({data.projects.length})</option>
+            {data.projects.map(p => (
+              <option key={p.unitId} value={p.unitId}>
+                {p.unitName ?? `مشروع ${p.unitId}`}
+                {p.unitCode ? ` (${p.unitCode})` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {/* Projects */}
-      {!data?.projects?.length ? (
+      {!filteredProjects.length ? (
         <div className="rounded-2xl border py-10 text-center" style={cStyle()}>
           <p className="text-sm" style={{ color: "var(--muted)" }}>لا توجد بيانات مالية بعد</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {data.projects.map((p: MyProjectDto) => {
+          {filteredProjects.map((p: MyProjectDto) => {
             const isOpen  = expanded === p.unitId;
             const hasDebt = p.debtAmount > 0;
             const closedAudits = p.audits.filter(a =>  a.isClosed || a.status === UnitAuditStatus.Closed);
@@ -188,17 +234,20 @@ export default function ShareholderFinancePage() {
                             من {formatDate(pendingAudit.fromDate)}
                           </span>
                         </div>
-                        <div className="grid grid-cols-3"
+                        <div className="grid grid-cols-2 sm:grid-cols-4"
                           style={{ borderTop: "1px solid rgba(245,158,11,.2)" }}>
                           {[
-                            { label: "إجمالي المصاريف", value: pendingAudit.totalAuditExpenses,     clr: "#ef4444" },
-                            { label: "نصيبي",            value: pendingAudit.shareholderAuditShare,  clr: "#f59e0b" },
-                            { label: "دفعت",             value: pendingAudit.shareholderAuditPaid,   clr: "#10b981" },
-                          ].map(({ label, value, clr }, i) => (
+                            { label: "إجمالي المصاريف",      value: pendingAudit.totalAuditExpenses,                                    clr: "#ef4444" },
+                            { label: "نصيبي (قبل الإدارة)",  value: pendingAudit.shareholderAuditShareBeforeManagement,                 clr: "#6366f1", nullable: true },
+                            { label: "نصيبي (بعد الإدارة)",  value: pendingAudit.shareholderAuditShareAfterManagement ?? pendingAudit.shareholderAuditShare, clr: "#f59e0b" },
+                            { label: "دفعت",                  value: pendingAudit.shareholderAuditPaid,                                  clr: "#10b981" },
+                          ].map(({ label, value, clr, nullable }, i) => (
                             <div key={label} className="p-2 text-center overflow-hidden"
                               style={{ borderRight: i > 0 ? "1px solid rgba(245,158,11,.15)" : "none" }}>
                               <p className="text-[10px]" style={{ color: "var(--muted)" }}>{label}</p>
-                              <p className="text-xs font-bold break-all" style={{ color: clr }}>{formatCurrency(value)}</p>
+                              <p className="text-xs font-bold break-all" style={{ color: clr }}>
+                                {nullable && value == null ? "—" : formatCurrency(value as number)}
+                              </p>
                             </div>
                           ))}
                         </div>
@@ -216,8 +265,8 @@ export default function ShareholderFinancePage() {
                         <table className="w-full text-xs" style={{ minWidth: 340 }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
-                              {["الجرد", "الفترة", "نصيبي", "دفعت", "متبقي"].map((h, i) => (
-                                <th key={h} style={{ padding: "6px 10px", color: "var(--muted)", fontWeight: 600, textAlign: i === 0 ? "right" : "center", fontSize: 10 }}>{h}</th>
+                              {["الجرد", "الفترة", "نصيبي (قبل الإدارة)", "نصيبي (بعد الإدارة)", "دفعت", "متبقي"].map((h, i) => (
+                                <th key={h} style={{ padding: "6px 10px", color: "var(--muted)", fontWeight: 600, textAlign: i === 0 ? "right" : "center", fontSize: 10, whiteSpace: "nowrap" }}>{h}</th>
                               ))}
                             </tr>
                           </thead>
@@ -226,19 +275,24 @@ export default function ShareholderFinancePage() {
                               .sort((a, b) => new Date(a.fromDate).getTime() - new Date(b.fromDate).getTime())
                               .map(a => {
                                 const debt = a.shareholderAuditDebt ?? Math.max(0, a.shareholderAuditShare - a.shareholderAuditPaid);
+                                const beforeMgmt = a.shareholderAuditShareBeforeManagement;
+                                const afterMgmt  = a.shareholderAuditShareAfterManagement ?? a.shareholderAuditShare;
                                 return (
                                   <tr key={a.auditId} style={{ borderBottom: "1px solid var(--card-border)" }}>
-                                    <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600 }}>{a.auditName}</td>
+                                    <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600, whiteSpace: "nowrap" }}>{a.auditName}</td>
                                     <td style={{ padding: "8px 10px", color: "var(--muted)", textAlign: "center", whiteSpace: "nowrap" }}>
                                       {formatDate(a.fromDate)}{a.toDate ? ` — ${formatDate(a.toDate)}` : ""}
                                     </td>
-                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
-                                      {formatCurrency(a.shareholderAuditShare)}
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#6366f1", textAlign: "center", whiteSpace: "nowrap" }}>
+                                      {beforeMgmt != null ? formatCurrency(beforeMgmt) : "—"}
                                     </td>
-                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#10b981", textAlign: "center" }}>
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center", whiteSpace: "nowrap" }}>
+                                      {formatCurrency(afterMgmt)}
+                                    </td>
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, color: "#10b981", textAlign: "center", whiteSpace: "nowrap" }}>
                                       {formatCurrency(a.shareholderAuditPaid)}
                                     </td>
-                                    <td style={{ padding: "8px 10px", fontWeight: 700, textAlign: "center",
+                                    <td style={{ padding: "8px 10px", fontWeight: 700, textAlign: "center", whiteSpace: "nowrap",
                                       color: debt > 0 ? "#f59e0b" : "#10b981" }}>
                                       {debt > 0 ? formatCurrency(debt) : "✓ مسدَّد"}
                                     </td>
@@ -252,8 +306,23 @@ export default function ShareholderFinancePage() {
                     )}
 
                     {/* جدول المصاريف */}
+                    {(() => {
+                      const q = (expSearch[p.unitId] ?? "").toLowerCase();
+                      const filtered = q
+                        ? p.expenses.filter(f =>
+                            (f.description ?? "").toLowerCase().includes(q) ||
+                            (f.auditName   ?? "").toLowerCase().includes(q) ||
+                            (f.category    ?? "").toLowerCase().includes(q) ||
+                            (f.notes       ?? "").toLowerCase().includes(q)
+                          )
+                        : p.expenses;
+                      const filteredExp   = filtered.reduce((s, f) => s + f.amount, 0);
+                      const filteredShare = filtered.reduce((s, f) => s + f.shareholderShareAmount, 0);
+
+                      return (
                     <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
-                      <div className="px-3 py-2.5 flex items-center justify-between"
+                      {/* header */}
+                      <div className="px-3 py-2.5 flex items-center justify-between flex-wrap gap-2"
                         style={{ background: "rgba(239,68,68,.05)", borderBottom: "1px solid var(--card-border)" }}>
                         <div className="flex items-center gap-2">
                           <FileText className="w-3.5 h-3.5" style={{ color: "#ef4444" }} />
@@ -262,16 +331,36 @@ export default function ShareholderFinancePage() {
                           </span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded-full"
                             style={{ background: "rgba(239,68,68,.1)", color: "#ef4444" }}>
-                            {p.expenses.length} بند
+                            {filtered.length}{q ? `/${p.expenses.length}` : ""} بند
                           </span>
                         </div>
                         <span className="text-xs font-bold" style={{ color: "#ef4444" }}>
-                          {formatCurrency(totalExp)}
+                          {formatCurrency(filteredExp)}
                         </span>
                       </div>
-                      {p.expenses.length === 0 ? (
+
+                      {/* بحث */}
+                      <div className="px-3 py-2 border-b" style={{ borderColor: "var(--card-border)" }}>
+                        <div className="relative">
+                          <input
+                            value={expSearch[p.unitId] ?? ""}
+                            onChange={e => setExpSearch(prev => ({ ...prev, [p.unitId]: e.target.value }))}
+                            placeholder="بحث في المصاريف..."
+                            className="w-full px-3 py-1.5 rounded-lg text-xs border focus:outline-none"
+                            style={{ ...iStyle() }}
+                          />
+                          {expSearch[p.unitId] && (
+                            <button
+                              onClick={() => setExpSearch(prev => ({ ...prev, [p.unitId]: "" }))}
+                              className="absolute left-2 top-1/2 -translate-y-1/2 text-xs"
+                              style={{ color: "var(--muted)" }}>✕</button>
+                          )}
+                        </div>
+                      </div>
+
+                      {filtered.length === 0 ? (
                         <p className="text-xs text-center py-4" style={{ color: "var(--muted)" }}>
-                          لا توجد مصاريف مسجلة
+                          {q ? "لا توجد نتائج" : "لا توجد مصاريف مسجلة"}
                         </p>
                       ) : (
                         <div className="overflow-x-auto">
@@ -287,7 +376,7 @@ export default function ShareholderFinancePage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {p.expenses.map((f, i) => {
+                            {filtered.map((f, i) => {
                               const rawDate = f.date ?? "";
                               const dateStr = rawDate && !rawDate.startsWith("0001") ? formatDate(rawDate) : "—";
                               return (
@@ -324,14 +413,95 @@ export default function ShareholderFinancePage() {
                                 الإجمالي
                               </td>
                               <td style={{ padding: "7px 10px", fontWeight: 800, color: "#ef4444", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
-                                {formatCurrency(totalExp)}
+                                {formatCurrency(filteredExp)}
                               </td>
                               <td style={{ padding: "7px 10px", fontWeight: 800, color: "#6366f1", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
-                                {formatCurrency(totalShare)}
+                                {formatCurrency(filteredShare)}
                               </td>
                             </tr>
                           </tfoot>
                         </table>
+                        </div>
+                      )}
+                    </div>
+                      );
+                    })()}
+
+                    {/* ── جدول الإيرادات (السدادات) ── */}
+                    <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
+                      <div className="px-3 py-2.5 flex items-center justify-between"
+                        style={{ background: "rgba(16,185,129,.05)", borderBottom: "1px solid var(--card-border)" }}>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-semibold" style={{ color: "#10b981" }}>
+                            💰 سجل السدادات
+                          </span>
+                          {p.payments && p.payments.length > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full"
+                              style={{ background: "rgba(16,185,129,.1)", color: "#10b981" }}>
+                              {p.payments.length} دفعة
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-bold" style={{ color: "#10b981" }}>
+                          {formatCurrency(p.paidAmount)}
+                        </span>
+                      </div>
+
+                      {!p.payments || p.payments.length === 0 ? (
+                        <div className="py-6 text-center">
+                          <p className="text-xs" style={{ color: "var(--muted)" }}>
+                            {p.payments === undefined
+                              ? "⏳ قيد الإضافة "
+                              : "لا توجد سدادات مسجلة"}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs" style={{ minWidth: 380 }}>
+                            <thead>
+                              <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
+                                {["م", "التاريخ", "البند", "الجرد", "السداد", "الرصيد"].map((h, i) => (
+                                  <th key={h} style={{
+                                    padding: "5px 10px", color: "var(--muted)", fontWeight: 600,
+                                    textAlign: i === 0 ? "center" : i >= 4 ? "left" : "right", fontSize: 10,
+                                  }}>{h}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {p.payments.map((pay, i) => {
+                                const rawDate = pay.date ?? "";
+                                const dateStr = rawDate && !rawDate.startsWith("0001") ? formatDate(rawDate) : "—";
+                                return (
+                                  <tr key={pay.id} style={{ borderBottom: "1px solid var(--card-border)" }}
+                                    onMouseEnter={e => e.currentTarget.style.background = "rgba(128,128,128,.04)"}
+                                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                                    <td style={{ padding: "7px 10px", color: "var(--muted)", textAlign: "center" }}>{i + 1}</td>
+                                    <td style={{ padding: "7px 10px", color: "var(--foreground)", whiteSpace: "nowrap" }}>{dateStr}</td>
+                                    <td style={{ padding: "7px 10px", color: "var(--foreground)" }}>{pay.description || "سداد"}</td>
+                                    <td style={{ padding: "7px 10px", color: "var(--muted)", fontSize: 10 }}>{pay.auditName ?? "—"}</td>
+                                    <td style={{ padding: "7px 10px", fontWeight: 700, color: "#10b981", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                      {formatCurrency(pay.amount)}
+                                    </td>
+                                    <td style={{ padding: "7px 10px", fontWeight: 700, textAlign: "left", direction: "ltr", whiteSpace: "nowrap",
+                                      color: pay.runningBalance != null && pay.runningBalance > 0 ? "#0ea5e9" : "var(--muted)" }}>
+                                      {pay.runningBalance != null ? formatCurrency(pay.runningBalance) : "—"}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                            <tfoot>
+                              <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(16,185,129,.04)" }}>
+                                <td colSpan={4} style={{ padding: "7px 10px", fontWeight: 700, textAlign: "right", color: "var(--foreground)", fontSize: 11 }}>
+                                  إجمالي السدادات
+                                </td>
+                                <td colSpan={2} style={{ padding: "7px 10px", fontWeight: 800, color: "#10b981", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                  {formatCurrency(p.paidAmount)}
+                                </td>
+                              </tr>
+                            </tfoot>
+                          </table>
                         </div>
                       )}
                     </div>

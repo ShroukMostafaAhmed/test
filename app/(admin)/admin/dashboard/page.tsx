@@ -202,7 +202,7 @@ export default function AdminDashboardPage() {
             <div className="min-w-0 flex-1">
               <p className="text-xs text-slate-500 mb-0.5">{card.title}</p>
               <div className="flex items-end gap-2">
-                <p className="text-2xl font-bold text-slate-800">{card.value}</p>
+                <p className="text-xl sm:text-2xl font-bold text-slate-800">{card.value}</p>
                 {card.badge && (
                   <span className="flex items-center gap-0.5 text-xs text-emerald-600 font-medium mb-0.5">
                     <ArrowUpRight className="w-3 h-3" />

@@ -889,15 +889,15 @@ async function handlePay(e: React.FormEvent) {
                               </div>
 
                               {/* الكروت */}
-                              <div className={`grid grid-cols-3 ${uCredit > 0.009 ? "sm:grid-cols-4" : "sm:grid-cols-3"} gap-2 mb-3`}>
+                              <div className={`grid grid-cols-1 sm:${uCredit > 0.009 ? "grid-cols-4" : "grid-cols-3"} gap-2 mb-3`}>
                                 {[
                                   { label: "المديونية",   value: u.owedAmount,  clr: "#ef4444" },
                                   { label: "اتسدد",       value: u.paidAmount,  clr: "#10b981" },
                                   { label: "باقي الدين",  value: u.debtAmount,  clr: uDebt ? "#f59e0b" : "#10b981" },
                                   ...(uCredit > 0.009 ? [{ label: "رصيدي", value: uCredit, clr: "#0ea5e9" }] : []),
                                 ].map(({ label, value, clr }) => (
-                                  <div key={label} className="rounded-lg p-2.5 text-center" style={{ background: `${clr}10` }}>
-                                    <p className="text-[10px] font-medium mb-1" style={{ color: "var(--muted)" }}>{label}</p>
+                                  <div key={label} className="rounded-lg p-2.5 flex items-center justify-between sm:block sm:text-center" style={{ background: `${clr}10` }}>
+                                    <p className="text-[11px] font-medium sm:mb-1" style={{ color: "var(--muted)" }}>{label}</p>
                                     <p className="text-sm font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
                                   </div>
                                 ))}
@@ -1022,7 +1022,8 @@ async function handlePay(e: React.FormEvent) {
                                         {closedAudits.length} جرد
                                       </span>
                                     </div>
-                                    <table className="w-full text-xs">
+                                    <div className="overflow-x-auto">
+                                    <table className="w-full text-xs" style={{ minWidth: 380 }}>
                                       <thead>
                                         <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
                                           {["الجرد", "الفترة", "المطلوب", "المسدَّد", "المتبقي", ""].map((h, i) => (
@@ -1095,6 +1096,7 @@ async function handlePay(e: React.FormEvent) {
                                         </tr>
                                       </tfoot>
                                     </table>
+                                    </div>
                                   </div>
                                   )}
 

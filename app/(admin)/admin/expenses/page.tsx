@@ -299,29 +299,29 @@ export default function AdminExpensesPage() {
             { label:"الصافي",      value: net,           clr: net>=0?"#6366f1":"#f59e0b",
               bg: net>=0?"rgba(99,102,241,.1)":"rgba(245,158,11,.1)", icon:Wallet },
           ].map(({ label, value, clr, bg, icon:Icon }) => (
-            <div key={label} className="rounded-2xl p-4 flex items-center gap-3 min-w-40 flex-1" style={cStyle()}>
-              <div className="p-2.5 rounded-xl shrink-0" style={{ background:bg }}>
-                <Icon className="w-4 h-4" style={{ color:clr }} />
+            <div key={label} className="rounded-2xl p-3 sm:p-4 flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden" style={cStyle()}>
+              <div className="p-2 sm:p-2.5 rounded-xl shrink-0" style={{ background:bg }}>
+                <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color:clr }} />
               </div>
-              <div>
-                <p className="text-xs font-medium" style={{ color:"var(--muted)" }}>{label}</p>
-                <p className="text-lg font-bold" style={{ color:clr }}>{formatCurrency(value)}</p>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] sm:text-xs font-medium truncate" style={{ color:"var(--muted)" }}>{label}</p>
+                <p className="text-sm sm:text-lg font-bold break-all" style={{ color:clr }}>{formatCurrency(value)}</p>
               </div>
             </div>
           ))}
         </div>
 
-        {/* Date filter — جنب الكروت مباشرة */}
-        <div className="flex items-end gap-2 shrink-0 no-print">
+        {/* Date filter */}
+        <div className="flex flex-wrap items-end gap-2 shrink-0 no-print w-full sm:w-auto">
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color:"var(--muted)" }}>من</label>
             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-              className={ic + " w-36"} style={iStyle()} />
+              className={ic} style={{ ...iStyle(), width: "100%", minWidth: 140 }} />
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1.5" style={{ color:"var(--muted)" }}>إلى</label>
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-              className={ic + " w-36"} style={iStyle()} />
+              className={ic} style={{ ...iStyle(), width: "100%", minWidth: 140 }} />
           </div>
           {(dateFrom || dateTo) && (
             <button onClick={() => { setDateFrom(""); setDateTo(""); }}

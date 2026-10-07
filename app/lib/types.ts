@@ -859,8 +859,21 @@ export interface MyAuditDto {
   isClosed:              boolean;
   totalAuditExpenses:    number;
   shareholderAuditShare: number;
+  // حقلان جديدان — محتاجهم من الباك
+  shareholderAuditShareBeforeManagement?: number | null;  // نصيبي قبل أتعاب الإدارة
+  shareholderAuditShareAfterManagement?:  number | null;  // نصيبي بعد أتعاب الإدارة
   shareholderAuditPaid:  number;
   shareholderAuditDebt:  number;
+}
+
+export interface MyPaymentItemDto {
+  id:               number;
+  date:             string;
+  description?:     string | null;
+  auditName?:       string | null;   // الجرد المرتبط
+  amount:           number;          // مبلغ السداد
+  runningBalance?:  number | null;   // الرصيد المتراكم بعد هذا السداد
+  notes?:           string | null;
 }
 
 export interface MyProjectDto {
@@ -884,6 +897,8 @@ export interface MyProjectDto {
   shareholderAuditExpensesShare?: number;
   expenses:                     MyExpenseItemDto[];
   audits:                       MyAuditDto[];
+  // سجل السدادات — محتاجه من الباك
+  payments?:                    MyPaymentItemDto[] | null;
   owedAmount:                   number;
   paidAmount:                   number;
   generalPaidAmount?:           number;

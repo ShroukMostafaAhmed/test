@@ -250,6 +250,16 @@ export default function ApartmentSalesPage() {
                     </p>
                   </div>
                   {/* Stats */}
+                  {/* mobile summary */}
+                  <div className="flex sm:hidden items-center gap-3 shrink-0 flex-wrap justify-end">
+                    <span className="text-xs font-bold" style={{ color: "#6366f1" }}>{formatCurrency(s.totalPrice)}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold"
+                      style={stats.remaining > 0
+                        ? { background: "rgba(245,158,11,.1)", color: "#f59e0b" }
+                        : { background: "rgba(16,185,129,.1)", color: "#10b981" }}>
+                      {stats.remaining > 0 ? `متبقي ${formatCurrency(stats.remaining)}` : "مسدَّد ✓"}
+                    </span>
+                  </div>
                   <div className="hidden sm:flex items-center gap-6 shrink-0">
                     <div className="text-center">
                       <p className="text-[11px] mb-1" style={{ color: "var(--muted)" }}>السعر الكلي</p>
@@ -271,6 +281,13 @@ export default function ApartmentSalesPage() {
                         {stats.paid}/{stats.total}
                       </p>
                     </div>
+                  </div>
+                  {/* mobile summary */}
+                  <div className="flex sm:hidden items-center gap-3 text-xs shrink-0">
+                    <span style={{ color: stats.remaining > 0 ? "#f59e0b" : "#10b981", fontWeight: 700 }}>
+                      {stats.remaining > 0 ? formatCurrency(stats.remaining) : "مسدَّد ✓"}
+                    </span>
+                    <span style={{ color: "var(--muted)" }}>{stats.paid}/{stats.total} قسط</span>
                   </div>
                   {isOpen
                     ? <ChevronUp className="w-4 h-4 shrink-0" style={{ color: "var(--muted)" }} />
@@ -327,7 +344,8 @@ export default function ApartmentSalesPage() {
                         <div className="px-4 py-2.5 text-xs font-semibold" style={{ background: "rgba(99,102,241,.06)", color: "#6366f1" }}>
                           جدول الأقساط ({s.installments.length} قسط)
                         </div>
-                        <table className="w-full text-xs">
+                        <div className="overflow-x-auto">
+                        <table className="w-full text-xs" style={{ minWidth: 420 }}>
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
                               {["#", "تاريخ الاستحقاق", "المبلغ", "الحالة", "تاريخ الدفع", "ملاحظات", ""].map((h, i) => (
@@ -373,6 +391,7 @@ export default function ApartmentSalesPage() {
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       </div>
                     )}
 
@@ -382,6 +401,7 @@ export default function ApartmentSalesPage() {
                         <div className="px-4 py-2.5 text-xs font-semibold" style={{ background: "rgba(16,185,129,.06)", color: "#10b981" }}>
                           توزيع العائد على المساهمين
                         </div>
+                        <div className="overflow-x-auto">
                         <table className="w-full text-xs">
                           <thead>
                             <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
@@ -400,6 +420,7 @@ export default function ApartmentSalesPage() {
                             ))}
                           </tbody>
                         </table>
+                        </div>
                       </div>
                     )}
                   </div>
