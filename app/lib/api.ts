@@ -449,6 +449,10 @@ export const api = {
       request<import("./types").MyProjectExpensesResponseDto>(
         `/Finances/my-project-expenses?shareholderId=${shareholderId}`
       ),
+    myProjectPayments: (shareholderId: number) =>
+      request<import("./types").MyProjectPaymentsResponseDto>(
+        `/Finances/my-project-payments?shareholderId=${shareholderId}`
+      ),
   },
   // ─── Reports (تقارير شاملة) ──────────────────────────────────────────────
   reports: {

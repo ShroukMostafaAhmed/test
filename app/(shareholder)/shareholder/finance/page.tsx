@@ -7,7 +7,7 @@ import PageHeader from "@/app/components/ui/PageHeader";
 import { Skeleton } from "@/app/components/ui/Skeleton";
 import { api } from "@/app/lib/api";
 import { getAuthUser } from "@/app/lib/auth";
-import { MyProjectExpensesResponseDto, MyProjectDto, UnitAuditStatus } from "@/app/lib/types";
+import { MyProjectExpensesResponseDto, MyProjectDto, UnitAuditStatus, MyProjectPaymentsResponseDto } from "@/app/lib/types";
 import { formatCurrency, formatDate } from "@/app/lib/utils";
 
 function cStyle(): React.CSSProperties {
@@ -22,6 +22,7 @@ export default function ShareholderFinancePage() {
   const shareholderId = user?.shareholderId ?? null;
 
   const [data,           setData]           = useState<MyProjectExpensesResponseDto | null>(null);
+  const [paymentsData,   setPaymentsData]   = useState<MyProjectPaymentsResponseDto | null>(null);
   const [loading,        setLoading]        = useState(true);
   const [error,          setError]          = useState("");
   const [expanded,       setExpanded]       = useState<number | null>(null);
@@ -33,8 +34,12 @@ export default function ShareholderFinancePage() {
     if (!shareholderId) { setLoading(false); return; }
     setLoading(true); setError("");
     try {
-      const d = await api.finances.myProjectExpenses(shareholderId);
-      setData(d ?? null);
+      const [expData, payData] = await Promise.all([
+        api.finances.myProjectExpenses(shareholderId),
+        api.finances.myProjectPayments(shareholderId).catch(() => null),
+      ]);
+      setData(expData ?? null);
+      setPaymentsData(payData ?? null);
     } catch (err) { setError((err as Error).message); }
     finally { setLoading(false); }
   }
@@ -238,7 +243,7 @@ export default function ShareholderFinancePage() {
                           style={{ borderTop: "1px solid rgba(245,158,11,.2)" }}>
                           {[
                             { label: "إجمالي المصاريف",      value: pendingAudit.totalAuditExpenses,                                    clr: "#ef4444" },
-                            { label: "نصيبي (قبل الإدارة)",  value: pendingAudit.shareholderAuditShareBeforeManagement,                 clr: "#6366f1", nullable: true },
+                            { label: "نصيبي (قبل الإدارة)",  value: pendingAudit.shareholderAuditBaseShare ?? pendingAudit.shareholderAuditShareBeforeManagement,                 clr: "#6366f1", nullable: true },
                             { label: "نصيبي (بعد الإدارة)",  value: pendingAudit.shareholderAuditShareAfterManagement ?? pendingAudit.shareholderAuditShare, clr: "#f59e0b" },
                             { label: "دفعت",                  value: pendingAudit.shareholderAuditPaid,                                  clr: "#10b981" },
                           ].map(({ label, value, clr, nullable }, i) => (
@@ -275,7 +280,7 @@ export default function ShareholderFinancePage() {
                               .sort((a, b) => new Date(a.fromDate).getTime() - new Date(b.fromDate).getTime())
                               .map(a => {
                                 const debt = a.shareholderAuditDebt ?? Math.max(0, a.shareholderAuditShare - a.shareholderAuditPaid);
-                                const beforeMgmt = a.shareholderAuditShareBeforeManagement;
+                                const beforeMgmt = a.shareholderAuditBaseShare ?? a.shareholderAuditShareBeforeManagement;
                                 const afterMgmt  = a.shareholderAuditShareAfterManagement ?? a.shareholderAuditShare;
                                 return (
                                   <tr key={a.auditId} style={{ borderBottom: "1px solid var(--card-border)" }}>
@@ -393,6 +398,11 @@ export default function ShareholderFinancePage() {
                                         أتعاب إدارة
                                       </span>
                                     )}
+                                    {f.notes && (
+                                      <p className="text-[10px] mt-0.5 flex items-center gap-1" style={{ color: "var(--muted)", fontStyle: "italic" }}>
+                                        📝 {f.notes}
+                                      </p>
+                                    )}
                                   </td>
                                   <td style={{ padding: "7px 10px", color: "var(--muted)", fontSize: 10 }}>
                                     {f.auditName ?? "—"}
@@ -428,6 +438,11 @@ export default function ShareholderFinancePage() {
                     })()}
 
                     {/* ── جدول الإيرادات (السدادات) ── */}
+                    {(() => {
+                      const projPay = paymentsData?.projects?.find(pp => pp.unitId === p.unitId);
+                      const payments = projPay?.payments ?? null;
+                      const totalPaid = projPay?.totalPaid ?? p.paidAmount;
+                      return (
                     <div className="rounded-xl overflow-hidden border" style={{ borderColor: "var(--card-border)" }}>
                       <div className="px-3 py-2.5 flex items-center justify-between"
                         style={{ background: "rgba(16,185,129,.05)", borderBottom: "1px solid var(--card-border)" }}>
@@ -435,23 +450,23 @@ export default function ShareholderFinancePage() {
                           <span className="text-[11px] font-semibold" style={{ color: "#10b981" }}>
                             💰 سجل السدادات
                           </span>
-                          {p.payments && p.payments.length > 0 && (
+                          {payments && payments.length > 0 && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full"
                               style={{ background: "rgba(16,185,129,.1)", color: "#10b981" }}>
-                              {p.payments.length} دفعة
+                              {payments.length} دفعة
                             </span>
                           )}
                         </div>
                         <span className="text-xs font-bold" style={{ color: "#10b981" }}>
-                          {formatCurrency(p.paidAmount)}
+                          {formatCurrency(totalPaid)}
                         </span>
                       </div>
 
-                      {!p.payments || p.payments.length === 0 ? (
+                      {!payments || payments.length === 0 ? (
                         <div className="py-6 text-center">
                           <p className="text-xs" style={{ color: "var(--muted)" }}>
-                            {p.payments === undefined
-                              ? "⏳ قيد الإضافة "
+                            {payments === null
+                              ? "⏳ قيد الإضافة من الباك"
                               : "لا توجد سدادات مسجلة"}
                           </p>
                         </div>
@@ -460,16 +475,16 @@ export default function ShareholderFinancePage() {
                           <table className="w-full text-xs" style={{ minWidth: 380 }}>
                             <thead>
                               <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
-                                {["م", "التاريخ", "البند", "الجرد", "السداد", "الرصيد"].map((h, i) => (
+                                {["م", "التاريخ", "البند", "الجرد", "السداد"].map((h, i) => (
                                   <th key={h} style={{
                                     padding: "5px 10px", color: "var(--muted)", fontWeight: 600,
-                                    textAlign: i === 0 ? "center" : i >= 4 ? "left" : "right", fontSize: 10,
+                                    textAlign: i === 0 ? "center" : i === 4 ? "left" : "right", fontSize: 10,
                                   }}>{h}</th>
                                 ))}
                               </tr>
                             </thead>
                             <tbody>
-                              {p.payments.map((pay, i) => {
+                              {payments.map((pay, i) => {
                                 const rawDate = pay.date ?? "";
                                 const dateStr = rawDate && !rawDate.startsWith("0001") ? formatDate(rawDate) : "—";
                                 return (
@@ -478,14 +493,17 @@ export default function ShareholderFinancePage() {
                                     onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
                                     <td style={{ padding: "7px 10px", color: "var(--muted)", textAlign: "center" }}>{i + 1}</td>
                                     <td style={{ padding: "7px 10px", color: "var(--foreground)", whiteSpace: "nowrap" }}>{dateStr}</td>
-                                    <td style={{ padding: "7px 10px", color: "var(--foreground)" }}>{pay.description || "سداد"}</td>
+                                    <td style={{ padding: "7px 10px", color: "var(--foreground)" }}>
+                                      {pay.description || "سداد"}
+                                      {pay.notes && (
+                                        <p className="text-[10px] mt-0.5" style={{ color: "var(--muted)", fontStyle: "italic" }}>
+                                          📝 {pay.notes}
+                                        </p>
+                                      )}
+                                    </td>
                                     <td style={{ padding: "7px 10px", color: "var(--muted)", fontSize: 10 }}>{pay.auditName ?? "—"}</td>
                                     <td style={{ padding: "7px 10px", fontWeight: 700, color: "#10b981", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
                                       {formatCurrency(pay.amount)}
-                                    </td>
-                                    <td style={{ padding: "7px 10px", fontWeight: 700, textAlign: "left", direction: "ltr", whiteSpace: "nowrap",
-                                      color: pay.runningBalance != null && pay.runningBalance > 0 ? "#0ea5e9" : "var(--muted)" }}>
-                                      {pay.runningBalance != null ? formatCurrency(pay.runningBalance) : "—"}
                                     </td>
                                   </tr>
                                 );
@@ -496,8 +514,8 @@ export default function ShareholderFinancePage() {
                                 <td colSpan={4} style={{ padding: "7px 10px", fontWeight: 700, textAlign: "right", color: "var(--foreground)", fontSize: 11 }}>
                                   إجمالي السدادات
                                 </td>
-                                <td colSpan={2} style={{ padding: "7px 10px", fontWeight: 800, color: "#10b981", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
-                                  {formatCurrency(p.paidAmount)}
+                                <td style={{ padding: "7px 10px", fontWeight: 800, color: "#10b981", textAlign: "left", direction: "ltr", whiteSpace: "nowrap" }}>
+                                  {formatCurrency(totalPaid)}
                                 </td>
                               </tr>
                             </tfoot>
@@ -505,6 +523,8 @@ export default function ShareholderFinancePage() {
                         </div>
                       )}
                     </div>
+                      );
+                    })()}
 
                   </div>
                 )}

@@ -860,7 +860,8 @@ export interface MyAuditDto {
   totalAuditExpenses:    number;
   shareholderAuditShare: number;
   // حقلان جديدان — محتاجهم من الباك
-  shareholderAuditShareBeforeManagement?: number | null;  // نصيبي قبل أتعاب الإدارة
+  shareholderAuditBaseShare?:             number | null;  // نصيبي قبل أتعاب الإدارة (shareholderAuditBaseShare)
+  shareholderAuditShareBeforeManagement?: number | null;  // fallback قديم
   shareholderAuditShareAfterManagement?:  number | null;  // نصيبي بعد أتعاب الإدارة
   shareholderAuditPaid:  number;
   shareholderAuditDebt:  number;
@@ -1047,4 +1048,32 @@ export interface FinancialStatementDto {
   revenuesBreakdown:  FinancialStatementRevenuesBreakdownDto;
   apartmentsDetails:  FinancialStatementApartmentDto[];
   actionsHistory:     FinancialStatementActionDto[];
+}
+
+// ─── GET /api/Finances/my-project-payments ────────────────────────────────────
+
+export interface MyProjectPaymentItemDto {
+  id:               number;
+  date:             string;
+  description?:     string | null;
+  auditId?:         number | null;
+  auditName?:       string | null;
+  amount:           number;
+  runningBalance?:  number | null;
+  notes?:           string | null;
+}
+
+export interface MyProjectPaymentDto {
+  unitId:    number;
+  unitName?: string | null;
+  unitCode?: string | null;
+  payments:  MyProjectPaymentItemDto[];
+  totalPaid: number;
+}
+
+export interface MyProjectPaymentsResponseDto {
+  shareholderId:    number;
+  shareholderName?: string | null;
+  projects:         MyProjectPaymentDto[];
+  totalPaidAmount:  number;
 }
