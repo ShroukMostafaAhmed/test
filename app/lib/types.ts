@@ -351,6 +351,8 @@ export interface ShareholderContractDto {
   folderName?:    string | null;
   fileName:       string | null;
   fileUrl?:       string | null;
+  filePath?:      string | null;
+  contentType?:   string | null;
   uploadedAt?:    string | null;
   description?:   string | null;
   contractType?:  string | null;

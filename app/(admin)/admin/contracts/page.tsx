@@ -53,7 +53,12 @@ export default function AdminContractsPage() {
     setLoading(true); setError("");
     try {
       const data = await api.contracts.getAll();
-      setContracts(Array.isArray(data) ? data : []);
+      // فلتر PDF فقط
+      const pdfContracts = (Array.isArray(data) ? data : []).filter(c =>
+        c.contentType?.includes("pdf") ||
+        /\.pdf$/i.test(c.fileName ?? "")
+      );
+      setContracts(pdfContracts);
     } catch (err) { setError((err as Error).message); }
     finally { setLoading(false); }
   }, []);

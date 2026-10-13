@@ -48,9 +48,12 @@ export default function AdminDocumentsPage() {
     setLoading(true); setError("");
     try {
       const data = await api.contracts.getAll();
-      // فلتر على Word/DOCX فقط
+      // فلتر على Word/DOCX فقط بالـ contentType
       const wordDocs = (Array.isArray(data) ? data : []).filter(c =>
-        !c.fileName || /\.(doc|docx|zip)$/i.test(c.fileName ?? "")
+        c.contentType?.includes("word") ||
+        c.contentType?.includes("wordprocessingml") ||
+        c.contentType?.includes("msword") ||
+        /\.(doc|docx)$/i.test(c.fileName ?? "")
       );
       setDocs(wordDocs);
     } catch (err) { setError((err as Error).message); }
