@@ -624,22 +624,23 @@ async function handlePay(e: React.FormEvent) {
                 <table className="min-w-full text-sm" style={{ tableLayout: "fixed" }}>
                   <colgroup>
                 <col style={{ width: "5%" }} />
+<col style={{ width: "10%" }} />
+<col style={{ width: "30%" }} />
+<col style={{ width: "10%" }} />
 <col style={{ width: "11%" }} />
-<col style={{ width: "35%" }} />
-<col style={{ width: "11%" }} />
+<col style={{ width: "22%" }} />
 <col style={{ width: "12%" }} />
-<col style={{ width: "26%" }} />
                   </colgroup>
                   <thead>
                     <tr style={{ borderBottom: "2px solid var(--card-border)" }}>
-                    {["م", "التاريخ", "الوصف", "الجرد", "النوع", "المبلغ"].map((h, i) => (
-                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 ? "center" : i === 5 ? "left" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
+                    {["م", "التاريخ", "الوصف", "الجرد", "النوع", "المبلغ", "إجراءات"].map((h, i) => (
+                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 || i === 6 ? "center" : i === 5 ? "left" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
                    ))}
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={6} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
+                      <tr><td colSpan={7} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
                     ) : filtered.map((f, i) => {
                       const isDebt  = f.type === FinanceType.Expense;
                       const rawDate = f.date ?? "";
@@ -680,6 +681,20 @@ async function handlePay(e: React.FormEvent) {
                          <td style={{ padding: "12px", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: isDebt ? "#ef4444" : "#10b981", textAlign: "left", direction: "ltr" }}>
   {isDebt ? "− " : "+ "}{formatCurrency(f.amount)}
 </td>
+                          <td style={{ padding: "12px", textAlign: "center" }} className="no-print">
+                            <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
+                              <button onClick={() => openEdit(f)} className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ color: "#6366f1" }}
+                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(99,102,241,.12)"; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => setDeleteId(f.id)} className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ color: "#ef4444" }}
+                                onMouseEnter={e => { e.currentTarget.style.background = "rgba(239,68,68,.12)"; }}
+                                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
@@ -707,6 +722,7 @@ async function handlePay(e: React.FormEvent) {
           </span>
         </div>
       </td>
+      <td className="no-print" />
     </tr>
   </tfoot>
 )}

@@ -187,6 +187,16 @@ export const api = {
       request<UnitDto>(`/Units/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     delete: (id: number) =>
       request<void>(`/Units/${id}`, { method: "DELETE" }),
+    generateApartments: (unitId: number, data: { numFloors: number; numApartmentsFloor: number }) =>
+      request<void>(`/Units/${unitId}/generate-apartments`, { method: "POST", body: JSON.stringify(data) }),
+    setApartmentDetails: (unitId: number, data: { numFloors: number; numApartmentsFloor: number; totalApartments?: number }) =>
+      request<void>(`/Units/${unitId}/setApartment-details`, { method: "POST", body: JSON.stringify(data) }),
+    // إنشاء الشقق والطوابق — يُرسل مرة واحدة فقط
+    setApartments: (unitId: number, data: { totalApartments: number; numFloors: number }) =>
+      request<void>(`/Units/${unitId}/set-apartments`, {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
   },
 
   apartments: {

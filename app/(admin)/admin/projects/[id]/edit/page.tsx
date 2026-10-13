@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Save, Building2, DollarSign } from "lucide-react";
+import { ArrowRight, Save, Building2, DollarSign, Layers, AlertCircle } from "lucide-react";
 import DashboardShell from "@/app/components/layout/DashboardShell";
 import { Skeleton } from "@/app/components/ui/Skeleton";
 import { api } from "@/app/lib/api";
-import { UpdateUnitDto } from "@/app/lib/types";
+import { UpdateUnitDto, UnitDto } from "@/app/lib/types";
 
 function iStyle(): React.CSSProperties {
   return { background:"var(--input-bg)", borderColor:"var(--input-border)", color:"var(--foreground)" };
@@ -51,23 +51,30 @@ const LAND_SHARE_SOURCE_KEYS = [
 
 export default function ProjectEditPage({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const [unitId, setUnitId] = useState<number | null>(null);
-  const [form, setForm] = useState<UpdateUnitDto>({});
-  const [loading, setLoading] = useState(true);
-  const [saving,  setSaving]  = useState(false);
-  const [error,   setError]   = useState("");
+  const [unitId, setUnitId]   = useState<number | null>(null);
+  const [unit,   setUnit]     = useState<UnitDto | null>(null);
+  const [form,   setForm]     = useState<UpdateUnitDto>({});
+  const [loading,  setLoading]  = useState(true);
+  const [saving,   setSaving]   = useState(false);
+  const [error,    setError]    = useState("");
+
+  // كارت الشقق والطوابق
+  const [aptFloors,    setAptFloors]    = useState("");
+  const [aptPerFloor,  setAptPerFloor]  = useState("");
+  const [aptTotal,     setAptTotal]     = useState("");
+  const [aptSending,   setAptSending]   = useState(false);
+  const [aptSent,      setAptSent]      = useState(false);
+  const [aptError,     setAptError]     = useState("");
 
   useEffect(() => {
     params.then(({ id }: { id: string }) => {
       const n = parseInt(id);
       setUnitId(n);
       api.units.get(n).then((u) => {
+        setUnit(u);
         setForm({
           name:               u.name,
           description:        u.description,
-          totalApartments:    u.totalApartments,
-          numFloors:          u.numFloors,
-          numApartmentsFloor: u.numApartmentsFloor,
           address:            u.address,
           numOfShareholders:  u.numOfShareholders,
           numOfShares:        u.numOfShares,
@@ -78,6 +85,11 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
           demolitionPermit:      u.demolitionPermit,
           buildingPermit:        u.buildingPermit,
         });
+        // لو الشقق والطوابق موجودة — اعرضها للقراءة بس
+        if (u.numFloors)          setAptFloors(String(u.numFloors));
+        if (u.numApartmentsFloor) setAptPerFloor(String(u.numApartmentsFloor));
+        if (u.totalApartments)    setAptTotal(String(u.totalApartments));
+        if (u.numFloors || u.numApartmentsFloor) setAptSent(true);
       }).finally(() => setLoading(false));
     });
   }, [params]);
@@ -91,21 +103,6 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
   function setInt(field: keyof UpdateUnitDto, val: string) {
     setForm(p => ({ ...p, [field]: val ? parseInt(val) : null }));
   }
-
-  const apartmentsPerFloor = useMemo(() => {
-    const total  = form.totalApartments ?? 0;
-    const floors = form.numFloors ?? 0;
-    if (!floors || floors <= 0) return 0;
-    return Math.round(total / floors);
-  }, [form.totalApartments, form.numFloors]);
-
-  useEffect(() => {
-    setForm(p => (
-      p.numApartmentsFloor === apartmentsPerFloor
-        ? p
-        : { ...p, numApartmentsFloor: apartmentsPerFloor || null }
-    ));
-  }, [apartmentsPerFloor]);
 
   const stockRatio = useMemo(() => {
     const shares = form.numOfShares ?? 0;
@@ -128,18 +125,37 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     if (!unitId) return;
     setSaving(true); setError("");
     try {
-      const payload: UpdateUnitDto = {
-        ...form,
-        numApartmentsFloor: apartmentsPerFloor || null,
-        stockRatio,
-        landSharePrice,
-      };
+      const payload: UpdateUnitDto = { ...form, stockRatio, landSharePrice };
       await api.units.update(unitId, payload);
       router.push(`/admin/projects/${unitId}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSetApartments() {
+    if (!unitId || !aptFloors || !aptTotal || !aptPerFloor) { setAptError("أدخل عدد الطوابق وإجمالي الشقق"); return; }
+    const floors     = parseInt(aptFloors);
+    const perFloor   = parseInt(aptPerFloor);
+    const total      = parseInt(aptTotal);
+    if (floors <= 0 || perFloor <= 0 || total <= 0) { setAptError("يجب أن تكون الأرقام أكبر من صفر"); return; }
+    setAptSending(true); setAptError("");
+    try {
+      await api.units.setApartmentDetails(unitId, {
+        numFloors: floors,
+        numApartmentsFloor: perFloor,
+        totalApartments: total,
+      });
+      setAptSent(true);
+      // حدّث الوحدة
+      const updated = await api.units.get(unitId).catch(() => null);
+      if (updated) setUnit(updated);
+    } catch (err) {
+      setAptError((err as Error).message);
+    } finally {
+      setAptSending(false);
     }
   }
 
@@ -155,9 +171,11 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
     );
   }
 
-  const inputCls = "w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none transition-all";
+  const inputCls   = "w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none transition-all";
   const readOnlyCls = inputCls + " opacity-70 cursor-not-allowed";
   const readOnlyStyle: React.CSSProperties = { ...iStyle(), background: "var(--card-border)" };
+
+  const totalApts = aptSent && unit?.totalApartments ? unit.totalApartments : parseInt(aptTotal || "0") || 0;
 
   return (
     <DashboardShell title="تعديل المشروع">
@@ -190,34 +208,17 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
             <input type="text" value={form.description ?? ""} onChange={e => setStr("description", e.target.value)}
               className={inputCls} style={iStyle()} />
           </Field>
-          <Field label="إجمالي الشقق">
-            <input type="number" min={0} value={form.totalApartments ?? ""}
-              onChange={e => setInt("totalApartments", e.target.value)}
+          <Field label="عدد الأسهم الإجمالي">
+            <input type="number" min={0} value={form.numOfShares ?? ""}
+              onChange={e => setInt("numOfShares", e.target.value)}
               className={inputCls} style={iStyle()} />
-          </Field>
-          <Field label="عدد الطوابق">
-            <input type="number" min={0} value={form.numFloors ?? ""}
-              onChange={e => setInt("numFloors", e.target.value)}
-              className={inputCls} style={iStyle()} />
-          </Field>
-          <Field label="شقق لكل طابق">
-            {/* محسوبة تلقائيًا: إجمالي الشقق / عدد الطوابق — غير قابلة للتعديل يدويًا */}
-            <input type="text" readOnly disabled
-              value={apartmentsPerFloor || "—"}
-              className={readOnlyCls} style={readOnlyStyle} />
           </Field>
           <Field label="عدد المساهمين">
             <input type="number" min={0} value={form.numOfShareholders ?? ""}
               onChange={e => setInt("numOfShareholders", e.target.value)}
               className={inputCls} style={iStyle()} />
           </Field>
-          <Field label="عدد الأسهم الإجمالي">
-            <input type="number" min={0} value={form.numOfShares ?? ""}
-              onChange={e => setInt("numOfShares", e.target.value)}
-              className={inputCls} style={iStyle()} />
-          </Field>
           <Field label="نسبة السهم (%)">
-            {/* محسوبة تلقائيًا: 100 / عدد الأسهم الإجمالي — غير قابلة للتعديل يدويًا */}
             <input type="text" readOnly disabled
               value={stockRatio ? `${stockRatio.toFixed(2)}%` : "—"}
               className={readOnlyCls} style={readOnlyStyle} />
@@ -225,7 +226,7 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
         </Section>
 
         {/* ── Financial info ── */}
-        <Section title="بيانات الارض" icon={DollarSign}>
+        <Section title="بيانات الأرض" icon={DollarSign}>
           {[
             { key:"purchasePrice",         label:"سعر الشراء" },
             { key:"commission",            label:"العمولة" },
@@ -238,21 +239,16 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
               <input type="number" min={0} step="0.01"
                 value={(form as Record<string, unknown>)[key] as number ?? ""}
                 onChange={e => setNum(key as keyof UpdateUnitDto, e.target.value)}
-                className={inputCls} style={iStyle()}
-                placeholder="0.00"
-              />
+                className={inputCls} style={iStyle()} placeholder="0.00" />
             </Field>
           ))}
-
           <Field label="سعر سهم الأرض">
-            {/* محسوبة تلقائيًا: مجموع البيانات المالية / عدد الأسهم الإجمالي — غير قابلة للتعديل يدويًا */}
             <input type="text" readOnly disabled
               value={landSharePrice ? landSharePrice.toFixed(2) : "0.00"}
               className={readOnlyCls} style={readOnlyStyle} />
           </Field>
         </Section>
 
-        {/* Error */}
         {error && (
           <p className="text-xs px-4 py-3 rounded-xl"
             style={{ background:"rgba(239,68,68,.1)", color:"#ef4444", border:"1px solid rgba(239,68,68,.25)" }}>
@@ -275,6 +271,118 @@ export default function ProjectEditPage({ params }: { params: Promise<{ id: stri
           </Link>
         </div>
       </form>
+
+      {/* ── كارت الشقق والطوابق (منفصل — يُرسل مرة واحدة) ── */}
+      <div className="mt-6 max-w-2xl rounded-2xl p-5 border" style={{ background:"var(--card)", borderColor:"var(--card-border)" }}>
+        <div className="flex items-center gap-2 mb-4 pb-3 border-b" style={{ borderColor:"var(--card-border)" }}>
+          <div className="p-1.5 rounded-lg" style={{ background:"rgba(99,102,241,.1)" }}>
+            <Layers className="w-4 h-4" style={{ color:"#6366f1" }} />
+          </div>
+          <h3 className="text-sm font-semibold" style={{ color:"var(--foreground)" }}>الشقق والطوابق</h3>
+          {aptSent && (
+            <span className="text-[11px] px-2 py-0.5 rounded-full font-semibold mr-auto"
+              style={{ background:"rgba(99,102,241,.1)", color:"#6366f1" }}>
+              ✓ تم الإعداد
+            </span>
+          )}
+        </div>
+
+        {aptSent ? (
+          /* عرض للقراءة فقط بعد الإرسال */
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "عدد الطوابق",   value: unit?.numFloors          ?? aptFloors   },
+              { label: "شقق لكل طابق", value: unit?.numApartmentsFloor ?? aptPerFloor  },
+              { label: "إجمالي الشقق",  value: unit?.totalApartments    ?? totalApts   },
+            ].map(({ label, value }) => (
+              <div key={label} className="rounded-xl p-3 text-center" style={{ background:"rgba(99,102,241,.08)" }}>
+                <p className="text-[11px] mb-1" style={{ color:"var(--muted)" }}>{label}</p>
+                <p className="text-base font-bold" style={{ color:"#6366f1" }}>{value || "—"}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          /* إدخال — يُرسل مرة واحدة */
+          <>
+            <p className="text-xs mb-4" style={{ color:"var(--muted)" }}>
+              بعد الإرسال لن تتمكن من التعديل من هنا — الشقق ستُولَّد تلقائياً.
+            </p>
+
+            {/* الحقول الثلاثة */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+              <div>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color:"var(--muted)" }}>
+                  عدد الطوابق <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="number" min={1} value={aptFloors}
+                  onChange={e => {
+                    const floors = e.target.value;
+                    setAptFloors(floors);
+                    // إذا الإجمالي موجود احسب شقق/طابق
+                    if (aptTotal && floors) {
+                      const calc = Math.round(parseInt(aptTotal) / parseInt(floors));
+                      setAptPerFloor(calc > 0 ? String(calc) : "");
+                    }
+                  }}
+                  placeholder="مثال: 5"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none"
+                  style={iStyle()}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color:"var(--muted)" }}>
+                  إجمالي الشقق <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="number" min={1} value={aptTotal}
+                  onChange={e => {
+                    const total = e.target.value;
+                    setAptTotal(total);
+                    // احسب شقق/طابق تلقائياً لو الطوابق موجودة
+                    if (aptFloors && total) {
+                      const calc = Math.round(parseInt(total) / parseInt(aptFloors));
+                      setAptPerFloor(calc > 0 ? String(calc) : "");
+                    }
+                  }}
+                  placeholder="مثال: 20"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none"
+                  style={iStyle()}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1.5" style={{ color:"var(--muted)" }}>
+                  شقق لكل طابق
+                </label>
+                <input
+                  type="number" min={1} value={aptPerFloor} readOnly
+                  placeholder="يُحسب تلقائياً"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-sm border focus:outline-none opacity-70 cursor-not-allowed"
+                  style={{ ...iStyle(), background:"var(--card-border)" }}
+                />
+              </div>
+            </div>
+
+           
+
+            {aptError && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl mb-4 text-xs"
+                style={{ background:"rgba(239,68,68,.1)", color:"#ef4444", border:"1px solid rgba(239,68,68,.2)" }}>
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {aptError}
+              </div>
+            )}
+
+            <button
+              onClick={handleSetApartments}
+              disabled={aptSending || !aptFloors || !aptTotal || !aptPerFloor}
+              className="flex items-center gap-2 text-white text-sm font-semibold px-5 py-2.5 rounded-xl disabled:opacity-60"
+              style={{ background:"linear-gradient(135deg,#6366f1,#7c3aed)" }}>
+              <Layers className="w-4 h-4" />
+              {aptSending ? "جاري الإعداد..." : "إعداد الشقق والطوابق"}
+            </button>
+          </>
+        )}
+      </div>
     </DashboardShell>
   );
 }
