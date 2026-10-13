@@ -42,7 +42,7 @@ export default function DashboardShell({
         </main>
       </div>
 
-\      <button
+    <button
         onClick={() => window.print()}
         className="no-print fixed bottom-6 left-6 z-50 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110"
         style={{ background: "linear-gradient(135deg,#6366f1,#7c3aed)", color: "#fff", boxShadow: "0 4px 20px rgba(99,102,241,.4)" }}

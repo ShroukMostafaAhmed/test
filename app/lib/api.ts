@@ -24,6 +24,9 @@ const BASE_URL = typeof window === "undefined"
   ? "https://contributorapi.runasp.net"
   : "/api-proxy";
 
+// عنوان الـ FormData uploads — دايماً يستخدم الـ proxy
+const UPLOAD_URL = "/api-proxy";
+
 const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 
 function getAuthHeaders(): Record<string, string> {
@@ -508,7 +511,7 @@ export const api = {
       if (unitId !== undefined) form.append("unitId", String(unitId));
       if (folderName)   form.append("folderName",   folderName);
       if (files?.length) files.forEach(f => form.append("files", f));
-      return fetch(`${BASE_URL}/ShareholderContracts/upload-contract`, {
+      return fetch(`${UPLOAD_URL}/ShareholderContracts/upload-contract`, {
         method: "POST",
         headers: { ...getAuthHeaders() },
         body: form,
@@ -523,7 +526,7 @@ export const api = {
     },
 
     download: (id: number) =>
-      fetch(`${BASE_URL}/ShareholderContracts/download/${id}`, {
+      fetch(`${UPLOAD_URL}/ShareholderContracts/download/${id}`, {
         headers: getAuthHeaders(),
       }).then(async (res) => {
         if (!res.ok) throw new Error(`${res.status}`);
@@ -535,7 +538,7 @@ export const api = {
       if (params.unitId        !== undefined) q.set("unitId",        String(params.unitId));
       if (params.shareholderId !== undefined) q.set("shareholderId", String(params.shareholderId));
       if (params.folderName)                  q.set("folderName",    params.folderName);
-      return fetch(`${BASE_URL}/ShareholderContracts/download-folder?${q}`, {
+      return fetch(`${UPLOAD_URL}/ShareholderContracts/download-folder?${q}`, {
         headers: getAuthHeaders(),
       }).then(async (res) => {
         if (!res.ok) throw new Error(`${res.status}`);
@@ -567,7 +570,7 @@ export const api = {
       const fixedFiles = files.map(f => new File([f], f.name, { type: wordMime(f) }));
       if (fixedFiles.length > 0) form.append("File", fixedFiles[0]);
       if (fixedFiles.length > 1) fixedFiles.slice(1).forEach(f => form.append("Files", f));
-      return fetch(`${BASE_URL}/ShareholderContracts/upload-word-folder`, {
+      return fetch(`${UPLOAD_URL}/ShareholderContracts/upload-word-folder`, {
         method: "POST",
         headers: { ...getAuthHeaders() },
         body: form,

@@ -429,7 +429,8 @@ export interface FinanceDto {
   shareholderId?:  number | null;
   shareholderName?:string | null;
   notes?:          string | null;
-  auditId?:        number | null;  // الجرد المرتبط
+  auditId?:        number | null;
+  auditName?:      string | null;  // اسم الجرد المرتبط — الباك يرجعه
   createdAt:       string;
 }
 

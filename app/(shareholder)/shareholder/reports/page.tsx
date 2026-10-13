@@ -52,7 +52,7 @@ export default function ShareholderReportsPage() {
     <DashboardShell title="التقارير">
       <PageHeader
         title="تقاريري"
-        subtitle="تقارير ملكياتي (للعرض والطباعة)"
+        subtitle="تقارير مبيعاتي (للعرض والطباعة)"
       />
 
 
@@ -73,7 +73,7 @@ export default function ShareholderReportsPage() {
         </div>
         <button
           onClick={() => setShowFilters((v) => !v)}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm border ${showFilters ? "bg-indigo-50 border-indigo-300 text-indigo-600" : "bg-white border-slate-200 text-slate-600"}`}
+          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm border ${showFilters ? "bg-indigo-50 border-indig o-300 text-indigo-600" : "bg-white border-slate-200 text-slate-600"}`}
         >
           <SlidersHorizontal className="w-4 h-4" /> فلترة
         </button>
@@ -111,7 +111,7 @@ export default function ShareholderReportsPage() {
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-indigo-500" />
-            <span className="font-semibold text-slate-800">تقرير الملكيات </span>
+            <span className="font-semibold text-slate-800">تقرير المبيعات </span>
             <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{filtered.length} سجل</span>
           </div>
           <span className="text-xs text-slate-400">{formatDate(new Date().toISOString())}</span>

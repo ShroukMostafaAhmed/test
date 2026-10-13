@@ -31,9 +31,9 @@ const adminNav: NavItem[] = [
 const shareholderNav: NavItem[] = [
   { href: "/shareholder/home",     label: "الرئيسية",  icon: Home      },
   { href: "/shareholder/projects", label: "مشاريعي",   icon: Building2 },
-  { href: "/shareholder/finance",  label: "الماليه",   icon: Wallet    },
+  { href: "/shareholder/finance",  label: "التقارير الماليه",   icon: Wallet    },
   { href: "/shareholder/analysis", label: "التحليلات", icon: BarChart3 },
-  { href: "/shareholder/reports",  label: "التقارير",  icon: FileText  },
+  { href: "/shareholder/reports",  label: "تقارير المبيعات",  icon: FileText  },
 ];
 
 interface SidebarProps {

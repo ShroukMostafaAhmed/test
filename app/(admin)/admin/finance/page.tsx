@@ -102,6 +102,9 @@ export default function AdminFinancePage() {
   const [shLoading,  setShLoading]  = useState(false);
   const [shError,    setShError]    = useState("");
   const [expandedSh, setExpandedSh] = useState<number | null>(null);
+  // فيلترات تاب المساهمين
+  const [shFilterId,  setShFilterId]  = useState<number | "all">("all");
+  const [shUnitFilter, setShUnitFilter] = useState<Record<number, number | "all">>({});
   const [shUnitAudits, setShUnitAudits] = useState<Record<number, UnitAuditDto[]>>({});
   const [shPayments, setShPayments] = useState<Record<string, number>>({});
   const [shFinancesLoaded, setShFinancesLoaded] = useState<Record<number, boolean>>({});
@@ -240,7 +243,8 @@ async function handlePay(e: React.FormEvent) {
     return finances.filter(f =>
       !q || (f.description ?? "").toLowerCase().includes(q) ||
       (f.unitName ?? "").toLowerCase().includes(q) ||
-      (f.shareholderName ?? "").toLowerCase().includes(q)
+      (f.shareholderName ?? "").toLowerCase().includes(q) ||
+      (f.auditName ?? "").toLowerCase().includes(q)
     );
   }, [finances, unitSearch]);
 
@@ -619,22 +623,23 @@ async function handlePay(e: React.FormEvent) {
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm" style={{ tableLayout: "fixed" }}>
                   <colgroup>
-                <col style={{ width: "6%" }} />
-<col style={{ width: "14%" }} />
-<col style={{ width: "42%" }} />
-<col style={{ width: "14%" }} />
-<col style={{ width: "24%" }} />
+                <col style={{ width: "5%" }} />
+<col style={{ width: "11%" }} />
+<col style={{ width: "35%" }} />
+<col style={{ width: "11%" }} />
+<col style={{ width: "12%" }} />
+<col style={{ width: "26%" }} />
                   </colgroup>
                   <thead>
                     <tr style={{ borderBottom: "2px solid var(--card-border)" }}>
-                    {["م", "التاريخ", "الوصف", "النوع", "المبلغ"].map((h, i) => (
-                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 ? "center" : i === 4 ? "left" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
+                    {["م", "التاريخ", "الوصف", "الجرد", "النوع", "المبلغ"].map((h, i) => (
+                    <th key={h} style={{ color: "var(--muted)", background: "rgba(128,128,128,.05)", padding: "12px", textAlign: i === 0 ? "center" : i === 5 ? "left" : "right", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{h}</th>
                    ))}
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={5} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
+                      <tr><td colSpan={6} className="py-16 text-center" style={{ color: "var(--muted)" }}>لا توجد حركات مالية</td></tr>
                     ) : filtered.map((f, i) => {
                       const isDebt  = f.type === FinanceType.Expense;
                       const rawDate = f.date ?? "";
@@ -648,7 +653,6 @@ async function handlePay(e: React.FormEvent) {
                           <td style={{ padding: "12px", overflow: "hidden" }}>
                             <p style={{ color: "var(--foreground)", fontSize: 13, fontWeight: 500, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                               {f.description || "—"}
-                              {/* لو دفعة وفيها اسم مساهم — نعرضه بين قوسين */}
                               {f.type === FinanceType.Payment && f.shareholderName && (
                                 <span style={{ color: "#6366f1", fontWeight: 600, marginRight: 4 }}>
                                   ({f.shareholderName})
@@ -664,6 +668,9 @@ async function handlePay(e: React.FormEvent) {
                               </p>
                             )}
                           </td>
+                          <td style={{ padding: "12px", textAlign: "right", color: "var(--muted)", fontSize: 11 }}>
+                            {f.auditName ?? (f.auditId ? `جرد #${f.auditId}` : "—")}
+                          </td>
                           <td style={{ padding: "12px", textAlign: "right" }}>
                             <span className="text-[11px] font-semibold px-2 py-1 rounded-lg"
                               style={isDebt ? { background: "rgba(239,68,68,.1)", color: "#ef4444" } : { background: "rgba(16,185,129,.1)", color: "#10b981" }}>
@@ -673,8 +680,6 @@ async function handlePay(e: React.FormEvent) {
                          <td style={{ padding: "12px", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: isDebt ? "#ef4444" : "#10b981", textAlign: "left", direction: "ltr" }}>
   {isDebt ? "− " : "+ "}{formatCurrency(f.amount)}
 </td>
-                         
-                         
                         </tr>
                       );
                     })}
@@ -682,7 +687,7 @@ async function handlePay(e: React.FormEvent) {
                 {filtered.length > 0 && (
   <tfoot>
     <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(128,128,128,.05)" }}>
-      <td colSpan={4} style={{ padding: "12px 16px", fontSize: 14, fontWeight: 700, textAlign: "right", color: "var(--foreground)", verticalAlign: "middle" }}>
+      <td colSpan={5} style={{ padding: "12px 16px", fontSize: 14, fontWeight: 700, textAlign: "right", color: "var(--foreground)", verticalAlign: "middle" }}>
         الإجمالي <span style={{ fontSize: 11, fontWeight: 400, color: "var(--muted)" }}>({filtered.length} حركة)</span>
       </td>
       <td style={{ padding: "12px 16px", verticalAlign: "middle" }}>
@@ -715,8 +720,27 @@ async function handlePay(e: React.FormEvent) {
       {/* ماليه المساهمين*/}
       {activeTab === "shareholders" && (
         <>
-          <div className="flex justify-end mb-4">
-            <button onClick={loadShReport} className="w-9 h-9 rounded-xl border flex items-center justify-center" style={cStyle()}>
+          <div className="flex items-center gap-2 mb-4 flex-wrap no-print">
+            {/* فيلتر المساهم */}
+            <div className="relative flex-1 min-w-48">
+              <Users className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: "var(--muted)" }} />
+              <select value={shFilterId}
+                onChange={e => {
+                  const v = e.target.value;
+                  setShFilterId(v === "all" ? "all" : parseInt(v));
+                  setExpandedSh(null);
+                }}
+                className="w-full pr-8 pl-4 py-2 rounded-xl text-sm border focus:outline-none appearance-none"
+                style={iStyle()}>
+                <option value="all">كل المساهمين ({shReport.length})</option>
+                {shReport.map(sh => (
+                  <option key={sh.shareholderId} value={sh.shareholderId}>
+                    {sh.shareholderName ?? `#${sh.shareholderId}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button onClick={loadShReport} className="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0" style={cStyle()}>
               <RefreshCw className="w-4 h-4" style={{ color: "var(--muted)" }} />
             </button>
           </div>
@@ -736,10 +760,17 @@ async function handlePay(e: React.FormEvent) {
             </div>
           ) : (
             <div className="space-y-3">
-              {shReport.map(sh => {
+              {shReport
+                .filter(sh => shFilterId === "all" || sh.shareholderId === shFilterId)
+                .map(sh => {
                 const isExpanded = expandedSh === sh.shareholderId;
                 const hasDebt    = sh.totalDebtAmount > 0;
                 const totalCredit = (sh.units ?? []).reduce((s, u) => s + creditOf(u), 0);
+                // فيلتر الوحدات داخل المساهم
+                const unitFilterVal = shUnitFilter[sh.shareholderId] ?? "all";
+                const visibleUnits  = (sh.units ?? []).filter(u =>
+                  unitFilterVal === "all" || u.unitId === unitFilterVal
+                );
                 return (
                   <div key={sh.shareholderId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
                     {/* Header */}
@@ -826,7 +857,31 @@ async function handlePay(e: React.FormEvent) {
 
                     {isExpanded && sh.units && sh.units.length > 0 && (
                       <div className="border-t px-5 pb-5 pt-3 space-y-4" style={{ borderColor: "var(--card-border)" }}>
-                        {sh.units.map(u => {
+                        {/* فيلتر المشروع داخل المساهم */}
+                        {sh.units.length > 1 && (
+                          <div className="flex items-center gap-2 no-print">
+                            <Building2 className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted)" }} />
+                            <select
+                              value={shUnitFilter[sh.shareholderId] ?? "all"}
+                              onChange={e => {
+                                const v = e.target.value;
+                                setShUnitFilter(prev => ({
+                                  ...prev,
+                                  [sh.shareholderId]: v === "all" ? "all" : parseInt(v),
+                                }));
+                              }}
+                              className="flex-1 px-3 py-1.5 rounded-xl text-xs border focus:outline-none appearance-none"
+                              style={iStyle()}>
+                              <option value="all">كل المشاريع ({sh.units.length})</option>
+                              {sh.units.map(u => (
+                                <option key={u.unitId} value={u.unitId}>
+                                  {u.unitName ?? `مشروع ${u.unitId}`}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                        {visibleUnits.map(u => {
                           const uDebt        = u.debtAmount > 0;
                           const uCredit      = creditOf(u);
                           const uGeneralDebt = generalDebtOf(u);
