@@ -165,7 +165,7 @@ export default function ShareholderFinancePage() {
                   onMouseEnter={e => { if (!isOpen) e.currentTarget.style.background = "rgba(128,128,128,.04)"; }}
                   onMouseLeave={e => { if (!isOpen) e.currentTarget.style.background = "transparent"; }}
                   onClick={() => setExpanded(prev => prev === p.unitId ? null : p.unitId)}>
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0 no-print"
                     style={{ background: "linear-gradient(135deg,#6366f1,#7c3aed)" }}>
                     {(p.unitName ?? "؟")[0]}
                   </div>

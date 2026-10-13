@@ -820,15 +820,27 @@ async function handlePay(e: React.FormEvent) {
                           }
                         }
                       }}>
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0"
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shrink-0 no-print"
                         style={{ background: "linear-gradient(135deg,#6366f1,#7c3aed)" }}>
                         {(sh.shareholderName ?? "؟")[0]}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>{sh.shareholderName ?? `مساهم #${sh.shareholderId}`}</p>
                         {sh.nationalId && <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{sh.nationalId}</p>}
+                        {/* الأرقام — تظهر فقط في الطباعة (مقسمة على سطرين) */}
+                        <div className="hidden print:block mt-1">
+                          <div className="flex gap-4 flex-wrap">
+                            <span className="text-xs"><span style={{ color: "var(--muted)" }}>المطلوب: </span><span style={{ color: "#ef4444", fontWeight: 700 }}>{formatCurrency(sh.totalOwedAmount)}</span></span>
+                            <span className="text-xs"><span style={{ color: "var(--muted)" }}>المسدَّد: </span><span style={{ color: "#10b981", fontWeight: 700 }}>{formatCurrency(sh.totalPaidAmount)}</span></span>
+                          </div>
+                          <div className="flex gap-4 flex-wrap mt-0.5">
+                            <span className="text-xs"><span style={{ color: "var(--muted)" }}>الدين: </span><span style={{ color: hasDebt ? "#f59e0b" : "#10b981", fontWeight: 700 }}>{formatCurrency(sh.totalDebtAmount)}</span></span>
+                            {totalCredit > 0.009 && <span className="text-xs"><span style={{ color: "var(--muted)" }}>رصيدي: </span><span style={{ color: "#0ea5e9", fontWeight: 700 }}>{formatCurrency(totalCredit)}</span></span>}
+                          </div>
+                        </div>
                       </div>
-                      <div className="hidden sm:flex items-center gap-6 shrink-0">
+                      {/* الأرقام في الشاشة الكبيرة — مخفية في الطباعة */}
+                      <div className="hidden sm:flex items-center gap-6 shrink-0 no-print">
                         {[
                           { label: "المطلوب",  value: sh.totalOwedAmount, clr: "#ef4444" },
                           { label: "المسدَّد", value: sh.totalPaidAmount, clr: "#10b981" },
@@ -841,12 +853,12 @@ async function handlePay(e: React.FormEvent) {
                         ))}
                         {totalCredit > 0.009 && (
                           <div className="text-center">
-                            <p className="text-[11px] mb-1" style={{ color: "var(--muted)" }}>رصيدي </p>
+                            <p className="text-[11px] mb-1" style={{ color: "var(--muted)" }}>رصيدي</p>
                             <p className="text-sm font-bold" style={{ color: "#0ea5e9" }}>{formatCurrency(totalCredit)}</p>
                           </div>
                         )}
                       </div>
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0"
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 no-print"
                         style={hasDebt ? { background: "rgba(245,158,11,.1)", color: "#f59e0b" } : { background: "rgba(16,185,129,.1)", color: "#10b981" }}>
                         {hasDebt ? "لديه دين" : "مسدَّد ✓"}
                       </span>

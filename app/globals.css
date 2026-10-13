@@ -11,6 +11,7 @@
   --muted:       #64748b;
   --input-bg:    #ffffff;
   --input-border:#e2e8f0;
+  --text-unified:#0f172a;      /* اللون الموحد للنصوص */
 }
 
 .dark {
@@ -24,6 +25,7 @@
   --muted:          #8b93b0;
   --input-bg:       #2d3347;
   --input-border:   #3d4460;
+  --text-unified:   #e8eaf0;   /* اللون الموحد في الداكن */
 }
 
 @theme inline {
@@ -45,7 +47,7 @@ body {
 /* على الموبايل: فرق واضح في الحجم */
 @media (max-width: 768px) {
   html {
-    font-size: 18px;   /* كل الـ rem بيكبر تلقائياً */
+    font-size: 18px;
   }
   body {
     font-size: 18px;
@@ -54,7 +56,6 @@ body {
   input, select, textarea {
     font-size: 16px !important;
   }
-  /* النصوص الصغيرة تكبر بشكل واضح */
   .text-xs          { font-size: 14px !important; line-height: 1.5 !important; }
   .text-sm          { font-size: 16px !important; line-height: 1.6 !important; }
   .text-base        { font-size: 18px !important; }
@@ -63,6 +64,32 @@ body {
   .text-\[12px\]    { font-size: 14px !important; }
   .text-\[13px\]    { font-size: 15px !important; }
   .text-\[14px\]    { font-size: 16px !important; }
+}
+
+/* ── كل درجات الرمادي = لون واحد واضح ─────────────── */
+.text-slate-300,
+.text-slate-400,
+.text-slate-500,
+.text-slate-600,
+.text-slate-700,
+.text-slate-800,
+.text-slate-900,
+.text-gray-400,
+.text-gray-500,
+.text-gray-600 {
+  color: var(--text-unified) !important;
+}
+
+/* الـ italic: نفس اللون وواضح */
+i, em, .italic {
+  color: var(--text-unified) !important;
+  opacity: 1 !important;
+}
+
+/* منع أي شفافية على النصوص الرمادية */
+[class*="text-slate-"],
+[class*="text-gray-"] {
+  opacity: 1 !important;
 }
 
 /* ── Scrollbar ────────────────────────────────────── */
@@ -139,7 +166,7 @@ main { animation: fadeUp 0.3s ease both; }
   border-color: #6366f1;
   box-shadow:   0 0 0 3px rgba(99,102,241,0.12);
 }
-.input-field::placeholder { color: var(--muted); opacity: 0.7; }
+.input-field::placeholder { color: var(--text-unified); opacity: 0.6; }
 
 /* ── Select field ─────────────────────────────────── */
 .select-field {
@@ -214,11 +241,6 @@ main { animation: fadeUp 0.3s ease both; }
 .dark .border-slate-200 {
   border-color: var(--card-border) !important;
 }
-.dark .text-slate-800 { color: var(--foreground) !important; }
-.dark .text-slate-700 { color: #d0d4e4 !important; }
-.dark .text-slate-600 { color: var(--muted) !important; }
-.dark .text-slate-500 { color: #7b84a0 !important; }
-.dark .text-slate-400 { color: #5e667f !important; }
 .dark .divide-slate-100 > * + * { border-color: var(--card-border) !important; }
 .dark .divide-slate-50  > * + * { border-color: rgba(52,58,80,0.5) !important; }
 
@@ -235,14 +257,18 @@ main { animation: fadeUp 0.3s ease both; }
   color: var(--foreground) !important;
 }
 .dark input::placeholder { color: var(--muted) !important; }
+
+/* ── Chart tooltip ────────────────────────────────── */
 .recharts-tooltip-wrapper .recharts-default-tooltip {
   border-radius: 12px !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 4px 20px -4px rgba(0,0,0,0.12) !important;
+  border: 1px solid var(--card-border) !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,.15) !important;
   font-size: 12px !important;
 }
 
-/* ── Page setup (A4 + ترقيم الصفحات) ────────────── */
+/* ── Page setup (A4) ──────────────────────────────── */
 @page {
   size: A4 portrait;
   margin: 15mm 12mm 20mm;
@@ -250,6 +276,18 @@ main { animation: fadeUp 0.3s ease both; }
 
 /* ── Print ────────────────────────────────────────── */
 @media print {
+  /* الطباعة دايمًا بألوان الوضع الفاتح حتى لو الموقع في الداكن */
+  :root, .dark {
+    --background:     #ffffff;
+    --foreground:     #0f172a;
+    --card:           #ffffff;
+    --card-border:    #cbd5e1;
+    --muted:          #64748b;
+    --input-bg:       #ffffff;
+    --input-border:   #cbd5e1;
+    --text-unified:   #0f172a;
+  }
+
   /* إخفاء عناصر الـ UI */
   .no-print,
   aside,
@@ -279,7 +317,6 @@ main { animation: fadeUp 0.3s ease both; }
     direction: rtl;
   }
 
-  /* شيل الخلفية الرمادية من الـ main container */
   main, [class*="min-h-screen"], [class*="bg-"],
   .flex-1, [class*="p-4"], [class*="p-6"] {
     background: white !important;
@@ -287,7 +324,7 @@ main { animation: fadeUp 0.3s ease both; }
 
   main { animation: none !important; padding: 0 !important; }
 
-  /* شيل الـ shadows فقط، ابقي الـ radius */
+  /* شيل الـ shadows فقط */
   * { box-shadow: none !important; text-shadow: none !important; }
 
   /* الـ layout */
@@ -321,17 +358,17 @@ main { animation: fadeUp 0.3s ease both; }
     border-collapse: collapse !important;
     page-break-inside: auto !important;
     font-size: 9pt !important;
+    border: 1px solid #94a3b8 !important;
   }
   thead { display: table-header-group; }
   tfoot { display: table-footer-group; }
-  tr    { page-break-inside: avoid; }
+  tr    { page-break-inside: avoid; break-inside: avoid; }
 
-  /* الجداول الصغيرة فقط (أقل من 10 صفوف) تبقى مع بعض */
+  /* الجداول الصغيرة (أقل من 10 صفوف) تبقى مع بعض */
   table:has(tbody tr:nth-child(-n+8):last-child) {
     page-break-inside: avoid;
   }
 
-  /* اجبر كل section يبدأ من أول السطر */
   .space-y-4 > *, .space-y-3 > *, .space-y-2 > * {
     page-break-before: auto;
     page-break-after: auto;
@@ -340,14 +377,14 @@ main { animation: fadeUp 0.3s ease both; }
   th {
     background: #f1f5f9 !important;
     font-weight: 700 !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #94a3b8 !important;
     padding: 5px 6px !important;
     color: #1e293b !important;
     font-size: 8.5pt !important;
     white-space: normal !important;
   }
   td {
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #cbd5e1 !important;
     padding: 5px 6px !important;
     color: #0f172a !important;
     font-size: 8.5pt !important;
@@ -363,14 +400,54 @@ main { animation: fadeUp 0.3s ease both; }
   [style*="color: #0ea5e9"] { color: #0284c7 !important; }
   [style*="color: #7c3aed"] { color: #6d28d9 !important; }
 
-  /* ── الكروت — تطبع كـ grid ── */
+  /* ── الجريد ── */
   .grid { display: grid !important; }
   .grid-cols-2 { grid-template-columns: repeat(2, 1fr) !important; }
   .grid-cols-3 { grid-template-columns: repeat(3, 1fr) !important; }
   .grid-cols-4 { grid-template-columns: repeat(4, 1fr) !important; }
 
-  /* ── الـ rounded ── */
-  .rounded-2xl, .rounded-xl { border-radius: 6px !important; }
+  .print\:block { display: block !important; }
+  .print-only-flex { display: flex !important; }
+
+  /* ══════════════════════════════════════════════
+     إصلاح الإطارات والفواصل (مش مقصوصة / واضحة)
+     ══════════════════════════════════════════════ */
+
+  /* الكارت ما ينقسمش بين صفحتين ولا يتقص إطاره */
+  .card-lift,
+  .rounded-2xl,
+  .rounded-xl {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    overflow: visible !important;
+    border-radius: 8px !important;
+    transform: none !important;
+  }
+
+  /* الكارت الخارجي الكبير ممكن ينقسم (لو طويل) */
+  .print-allow-break {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  /* لون إطار أغمق عشان يبان في الطباعة (اللون بس، بدون تغيير العرض) */
+  [class*="border-slate-"],
+  [class*="border-gray-"] {
+    border-color: #94a3b8 !important;
+  }
+
+  /* الفواصل (divide) */
+  [class*="divide-slate-"] > * + *,
+  [class*="divide-gray-"] > * + * {
+    border-color: #94a3b8 !important;
+  }
+
+  /* الخط الفاصل hr */
+  hr {
+    border: 0 !important;
+    border-top: 1px solid #94a3b8 !important;
+    height: 0 !important;
+  }
 
   /* ── Print Header ── */
   .print-header {
@@ -398,14 +475,4 @@ main { animation: fadeUp 0.3s ease both; }
     padding-top: 5px;
     margin-top: 16px;
   }
-}
-
-/* ── Chart tooltip ────────────────────────────────── */
-.recharts-tooltip-wrapper .recharts-default-tooltip {
-  border-radius: 12px !important;
-  border: 1px solid var(--card-border) !important;
-  background: var(--card) !important;
-  color: var(--foreground) !important;
-  box-shadow: 0 4px 20px rgba(0,0,0,.15) !important;
-  font-size: 12px !important;
 }
