@@ -8,9 +8,11 @@ import TopBar from "./TopBar";
 export default function DashboardShell({
   children,
   title,
+  printName,
 }: {
   children: React.ReactNode;
   title?: string;
+  printName?: string;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -32,6 +34,11 @@ export default function DashboardShell({
           <div className="print-header hidden">
             <h1>Top First House</h1>
             <p>{title ?? "تقرير"} — {new Date().toLocaleDateString("ar-EG", { year:"numeric", month:"long", day:"numeric" })}</p>
+            {printName && (
+              <p style={{ marginTop: 4, fontWeight: 700, fontSize: "11pt", color: "#1e293b" }}>
+                حساب: {printName}
+              </p>
+            )}
           </div>
 
           {children}

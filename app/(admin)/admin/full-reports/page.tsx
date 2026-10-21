@@ -119,8 +119,19 @@ export default function FullReportsPage() {
     { key: "projects"     as const, label: "تقارير المشاريع",  icon: Building2 },
   ];
 
+  /* ── عنوان الطباعة الديناميكي ── */
+  const printTitle = mode === "shareholders"
+    ? selectedSh
+      ? (shareholders.find(s => String(s.id) === selectedSh)?.fullName ?? `مساهم #${selectedSh}`)
+      : "جميع المساهمين"
+    : selectedUnit
+      ? (units.find(u => String(u.id) === selectedUnit)?.name ?? units.find(u => String(u.id) === selectedUnit)?.code ?? `مشروع #${selectedUnit}`)
+      : "جميع المشاريع";
+
+  const printSubtitle = mode === "shareholders" ? "التقرير الشامل — المساهمين" : "التقرير الشامل — المشاريع";
+
   return (
-    <DashboardShell title="التقارير الشاملة">
+    <DashboardShell title="التقارير الشاملة" printName={printTitle}>
       <PageHeader
         title="التقارير الشاملة"
         subtitle="تقارير تفصيلية كاملة للمساهمين والمشاريع"

@@ -79,7 +79,7 @@ export default function ShareholderFinancePage() {
   );
 
   return (
-    <DashboardShell title="الماليه">
+    <DashboardShell title="الماليه" printName={user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : undefined)}>
       <PageHeader title="وضعي المالي"
         subtitle="ديونك ومدفوعاتك في كل مشروع"
         actions={

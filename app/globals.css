@@ -464,6 +464,7 @@ main { animation: fadeUp 0.3s ease both; }
     font-weight: 800;
   }
   .print-header p { font-size: 9pt; color: #64748b !important; margin: 0; }
+  .print-header p:last-child { font-size: 11pt !important; color: #1e293b !important; font-weight: 700 !important; }
 
   /* ── Print Footer ── */
   .print-footer {

@@ -72,7 +72,7 @@ export default function AdminReportsPage() {
   const grandNet = grandRev - grandExp;
 
   return (
-    <DashboardShell title="التقارير المالية">
+    <DashboardShell title="التقارير المالية" printName={loaded ? `الفترة: ${fromDate} — ${toDate}` : undefined}>
       <PageHeader
         title="التقارير المالية"
         subtitle="مقارنة المصروفات والإيرادات لكل مشروع في فترة زمنية"

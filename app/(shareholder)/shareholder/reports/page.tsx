@@ -49,12 +49,11 @@ export default function ShareholderReportsPage() {
   }, [reportData, units]);
 
   return (
-    <DashboardShell title="التقارير">
+    <DashboardShell title="التقارير" printName={user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : undefined)}>
       <PageHeader
         title="تقاريري"
         subtitle="تقارير مبيعاتي (للعرض والطباعة)"
       />
-
 
       {/* Search + filters */}
       <div className="flex flex-wrap gap-2 mb-4 no-print">
