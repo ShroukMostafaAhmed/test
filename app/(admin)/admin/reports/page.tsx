@@ -49,7 +49,6 @@ export default function AdminReportsPage() {
     return raw.map(r => ({
       ...r,
       actionsHistory: r.actionsHistory.filter(a => {
-        // مصروفات الأرض (0001) دايماً تظهر — تكلفة ثابتة
         if (!a.date || a.date.startsWith("0001")) return true;
         const t = new Date(a.date).getTime();
         return t >= from && t <= to;
@@ -57,14 +56,25 @@ export default function AdminReportsPage() {
     })).filter(r => r.actionsHistory.length > 0);
   }, [raw, fromDate, toDate]);
 
-  /* لكل مشروع: الإجمالي من actionsHistory المفلتر */
+  /* لكل مشروع: إجمالي الأرض من totals + المصاريف التشغيلية من actionsHistory */
   const unitReports = useMemo(() => data.map(r => {
-    const expenses = r.actionsHistory.filter(a => a.category === "Expense");
-    const revenues = r.actionsHistory.filter(a => a.category === "Revenue");
-    // الإجمالي من الـ history المفلتر — بيتغير مع التاريخ
-    const totalExp = expenses.reduce((s, a) => s + a.amount, 0);
-    const totalRev = revenues.reduce((s, a) => s + a.amount, 0);
-    return { r, expenses, revenues, totalExp, totalRev };
+    const revenues        = r.actionsHistory.filter(a => a.category === "Revenue");
+    const opExpenses      = r.actionsHistory.filter(a => a.category === "Expense");
+    const totalExpHistory = opExpenses.reduce((s, a) => s + a.amount, 0);
+    const totalRev        = revenues.reduce((s, a) => s + a.amount, 0);
+    // إجمالي الأرض = جمع كل بيانات الأرض يدوياً من expensesBreakdown
+    // (purchasePrice + commission + legalContractCosts + realEstateRegExpenses + demolitionPermit + buildingPermit)
+    const bd = r.expensesBreakdown;
+    const landTotal = bd
+      ? (bd.purchasePrice         ?? 0)
+      + (bd.commission            ?? 0)
+      + (bd.legalContractCosts    ?? 0)
+      + (bd.realEstateRegExpenses ?? 0)
+      + (bd.demolitionPermit      ?? 0)
+      + (bd.buildingPermit        ?? 0)
+      : (r.totals?.totalBaseCosts ?? r.totals?.landExpenses ?? 0);
+    const totalExp  = landTotal + totalExpHistory;
+    return { r, opExpenses, revenues, totalExpHistory, totalRev, landTotal, totalExp };
   }).filter(u => u.totalExp > 0 || u.totalRev > 0), [data]);
 
   const grandExp = unitReports.reduce((s, u) => s + u.totalExp, 0);
@@ -162,7 +172,7 @@ export default function AdminReportsPage() {
 
           {/* ══ عرض الموبايل (< md) ══ */}
           <div className="block md:hidden space-y-4">
-            {unitReports.map(({ r, expenses, revenues, totalExp, totalRev }) => (
+            {unitReports.map(({ r, opExpenses, revenues, totalExp, totalRev, landTotal, totalExpHistory }) => (
               <div key={r.unitId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
                 {/* اسم المشروع */}
                 <div className="px-4 py-3 flex items-center justify-between"
@@ -170,27 +180,27 @@ export default function AdminReportsPage() {
                   <span className="font-bold text-sm" style={{ color: "#6366f1" }}>
                     {r.unitName ?? `مشروع ${r.unitId}`}
                   </span>
+                  <span className="text-xs font-bold" style={{ color: "#ef4444" }}>
+                    {formatCurrency(totalExp)}
+                  </span>
                 </div>
 
                 {/* المصروفات */}
                 <div className="px-4 py-3 border-b" style={{ borderColor: "var(--card-border)", background: "rgba(239,68,68,.03)" }}>
-                  <p className="text-xs font-bold mb-2" style={{ color: "#ef4444" }}>
-                    المصروفات — {formatCurrency(totalExp)}
-                  </p>
-                  {expenses.map((e, i) => (
-                    <div key={i} className="flex justify-between items-start py-1.5 border-b"
-                      style={{ borderColor: "rgba(239,68,68,.1)" }}>
-                      <div>
-                        <p className="text-sm" style={{ color: "var(--foreground)" }}>{e.title || e.actionTypeArabic}</p>
-                        {e.date && !e.date.startsWith("0001") && (
-                          <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{formatDate(e.date)}</p>
-                        )}
+                  <p className="text-xs font-bold mb-2" style={{ color: "#ef4444" }}>المصروفات</p>
+
+                  {/* سطر إجمالي الأرض من totals */}
+                  {landTotal > 0 && (
+                    <div className="rounded-lg px-3 py-2 mb-2"
+                      style={{ background: "rgba(180,83,9,.08)", border: "1px solid rgba(180,83,9,.15)" }}>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm font-bold" style={{ color: "#b45309" }}>إجمالي الأرض</span>
+                        <span className="text-sm font-bold" style={{ color: "#b45309" }}>
+                          {formatCurrency(landTotal)}
+                        </span>
                       </div>
-                      <span className="text-sm font-bold shrink-0 mr-3" style={{ color: "#ef4444" }}>
-                        {formatCurrency(e.amount)}
-                      </span>
                     </div>
-                  ))}
+                  )}
                 </div>
 
                 {/* الإيرادات */}
@@ -274,11 +284,18 @@ export default function AdminReportsPage() {
                 </tr>
               </thead>
               <tbody>
-                {unitReports.map(({ r, expenses, revenues, totalExp, totalRev }, idx) => {
-                  const maxRows = Math.max(revenues.length, 1);
+                {unitReports.map(({ r, opExpenses, revenues, totalExp, totalRev, landTotal, totalExpHistory }, idx) => {
+                  // بناء صفوف عمود المصروفات: سطر الأرض أولاً ثم المصاريف التشغيلية
+                  type ExpRow = { label: string; sub?: string; amount: number; isLand?: boolean };
+                  const expRows: ExpRow[] = [];
+                  if (landTotal > 0) {
+                    expRows.push({ label: "إجمالي الأرض", amount: landTotal, isLand: true });
+                  }
+                  const maxRowsAll = Math.max(expRows.length, revenues.length, 1);
+
                   return (
                     <>
-                      {/* header المشروع — اسم + إجمالي المصروفات يمين، اسم شمال */}
+                      {/* header المشروع */}
                       <tr key={`h-${r.unitId}`} style={{
                         borderTop: idx > 0 ? "2px solid var(--card-border)" : "none",
                         background: "rgba(99,102,241,.04)",
@@ -287,7 +304,11 @@ export default function AdminReportsPage() {
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold" style={{ color: "#6366f1" }}>
                               {r.unitName ?? `مشروع ${r.unitId}`}
-                              {r.unitCode && <span className="font-normal mr-1" style={{ color: "var(--muted)" }}>({r.unitCode})</span>}
+                              {r.unitCode && (
+                                <span className="font-normal mr-1" style={{ color: "var(--muted)" }}>
+                                  ({r.unitCode})
+                                </span>
+                              )}
                             </span>
                             <span className="text-xs font-bold" style={{ color: "#ef4444" }}>
                               {formatCurrency(totalExp)}
@@ -301,16 +322,47 @@ export default function AdminReportsPage() {
                         </td>
                       </tr>
 
-                      {/* صفوف الإيرادات فقط — عمود المصروفات فاضي */}
-                      {Array.from({ length: maxRows }).map((_, i) => {
-                        const rev = revenues[i];
+                      {/* صفوف المصروفات + الإيرادات جنب بجنب */}
+                      {Array.from({ length: maxRowsAll }).map((_, i) => {
+                        const expRow = expRows[i];
+                        const rev    = revenues[i];
                         return (
-                          <tr key={`r-${r.unitId}-${i}`}
+                          <tr key={`row-${r.unitId}-${i}`}
                             style={{ borderBottom: "1px solid var(--card-border)" }}
                             onMouseEnter={e => e.currentTarget.style.background = "rgba(128,128,128,.03)"}
                             onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-                            <td style={{ borderLeft: "2px solid var(--card-border)", padding: "0" }} />
-                            <td style={{ padding: "6px 14px" }}>
+
+                            {/* عمود المصروفات */}
+                            <td style={{
+                              padding: "7px 14px",
+                              borderLeft: "2px solid var(--card-border)",
+                              verticalAlign: "middle",
+                              background: expRow?.isLand ? "rgba(180,83,9,.04)" : "transparent",
+                            }}>
+                              {expRow && (
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold" style={{
+                                      color: expRow.isLand ? "#b45309" : "var(--foreground)",
+                                    }}>
+                                      {expRow.label}
+                                    </p>
+                                    {expRow.sub && (
+                                      <p className="text-[10px] mt-0.5 leading-relaxed" style={{ color: "var(--muted)" }}>
+                                        {expRow.sub}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <span className="text-xs font-bold shrink-0 mr-2"
+                                    style={{ color: expRow.isLand ? "#b45309" : "#ef4444" }}>
+                                    {formatCurrency(expRow.amount)}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* عمود الإيرادات */}
+                            <td style={{ padding: "7px 14px", verticalAlign: "middle" }}>
                               {rev && (
                                 <div className="flex items-center justify-between">
                                   <div className="min-w-0">
@@ -342,12 +394,13 @@ export default function AdminReportsPage() {
                         );
                       })}
 
-                      {/* صف إجمالي إيرادات المشروع */}
-                      <tr key={`total-${r.unitId}`} style={{
-                        background: "rgba(16,185,129,.04)",
+                      {/* صف الإجماليات الفرعية */}
+                      <tr key={`sub-${r.unitId}`} style={{
+                        background: "rgba(128,128,128,.035)",
                         borderBottom: "1px solid var(--card-border)",
                       }}>
-                        <td style={{ borderLeft: "2px solid var(--card-border)", padding: "6px 14px" }} />
+                        <td style={{ padding: "6px 14px", borderLeft: "2px solid var(--card-border)" }}>
+                        </td>
                         <td style={{ padding: "6px 14px" }}>
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-semibold" style={{ color: "var(--muted)" }}>
