@@ -188,22 +188,12 @@ export default function AdminReportsPage() {
                   </span>
                 </div>
 
-                {/* المصروفات */}
+                {/* المصروفات — الإجمالي بس في الهيدر، بدون تفاصيل */}
                 <div className="px-4 py-3 border-b" style={{ borderColor: "var(--card-border)", background: "rgba(239,68,68,.03)" }}>
-                  <p className="text-xs font-bold mb-2" style={{ color: "#ef4444" }}>المصروفات</p>
-
-                  {/* سطر إجمالي الأرض من totals */}
-                  {landTotal > 0 && (
-                    <div className="rounded-lg px-3 py-2 mb-2"
-                      style={{ background: "rgba(180,83,9,.08)", border: "1px solid rgba(180,83,9,.15)" }}>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-bold" style={{ color: "#b45309" }}>إجمالي الأرض</span>
-                        <span className="text-sm font-bold" style={{ color: "#b45309" }}>
-                          {formatCurrency(landTotal)}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold" style={{ color: "#ef4444" }}>المصروفات</p>
+                    <p className="text-xs font-bold" style={{ color: "#ef4444" }}>{formatCurrency(totalExp)}</p>
+                  </div>
                 </div>
 
                 {/* الإيرادات */}
@@ -291,9 +281,8 @@ export default function AdminReportsPage() {
                   // بناء صفوف عمود المصروفات: سطر الأرض أولاً ثم المصاريف التشغيلية
                   type ExpRow = { label: string; sub?: string; amount: number; isLand?: boolean };
                   const expRows: ExpRow[] = [];
-                  if (landTotal > 0) {
-                    expRows.push({ label: "إجمالي الأرض", amount: landTotal, isLand: true });
-                  }
+                  // إجمالي الأرض مخفي من العرض — الحساب موجود في totalExp فوق
+                  // if (landTotal > 0) expRows.push({ label: "إجمالي الأرض", amount: landTotal, isLand: true });
                   const maxRowsAll = Math.max(expRows.length, revenues.length, 1);
 
                   return (
