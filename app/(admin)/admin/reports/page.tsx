@@ -60,10 +60,7 @@ export default function AdminReportsPage() {
   const unitReports = useMemo(() => data.map(r => {
     const revenues        = r.actionsHistory.filter(a => a.category === "Revenue");
     const opExpenses      = r.actionsHistory.filter(a => a.category === "Expense");
-    const totalExpHistory = opExpenses.reduce((s, a) => s + a.amount, 0);
-    const totalRev        = revenues.reduce((s, a) => s + a.amount, 0);
-    // إجمالي الأرض = جمع كل بيانات الأرض يدوياً من expensesBreakdown
-    // (purchasePrice + commission + legalContractCosts + realEstateRegExpenses + demolitionPermit + buildingPermit)
+    // إجمالي الأرض = totals.totalBaseCosts
     const bd = r.expensesBreakdown;
     const landTotal = bd
       ? (bd.purchasePrice         ?? 0)
@@ -72,8 +69,14 @@ export default function AdminReportsPage() {
       + (bd.realEstateRegExpenses ?? 0)
       + (bd.demolitionPermit      ?? 0)
       + (bd.buildingPermit        ?? 0)
-      : (r.totals?.totalBaseCosts ?? r.totals?.landExpenses ?? 0);
-    const totalExp  = landTotal + totalExpHistory;
+      : (r.totals?.totalBaseCosts ?? 0);
+    // إجمالي المصاريف التشغيلية = expensesBreakdown.totalExpenses (التشغيلي لوحده بدون الأرض)
+    // fallback: totals.totalOperationalExpenses ثم actionsHistory
+    const totalExpHistory = bd?.totalExpenses
+      ?? r.totals?.totalOperationalExpenses
+      ?? opExpenses.reduce((s, a) => s + a.amount, 0);
+    const totalRev        = revenues.reduce((s, a) => s + a.amount, 0);
+    const totalExp        = landTotal + totalExpHistory;
     return { r, opExpenses, revenues, totalExpHistory, totalRev, landTotal, totalExp };
   }).filter(u => u.totalExp > 0 || u.totalRev > 0), [data]);
 

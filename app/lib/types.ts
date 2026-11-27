@@ -959,6 +959,7 @@ export interface FinancialStatementExpensesBreakdownDto {
   demolitionPermit:      number;
   buildingPermit:        number;
   totalBaseCosts:        number;
+  totalExpenses?:        number | null;  // إجمالي المصاريف التشغيلية (بدون الأرض)
   directExpenses:        FinancialStatementDirectExpenseDto[];
 }
 
