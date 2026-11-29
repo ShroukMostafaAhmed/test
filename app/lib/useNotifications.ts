@@ -17,6 +17,11 @@ export function useNotifications() {
   // جلب عدد الغير مقروءة فقط (polling خفيف)
   const fetchCount = useCallback(async () => {
     if (pollDisabled.current) return;
+    // تأكد إن المستخدم logged in قبل الطلب
+    if (typeof window !== "undefined") {
+      const raw = localStorage.getItem("auth_user");
+      if (!raw) return;
+    }
     try {
       const res = await api.notifications.unreadCount();
       setUnreadCount(res?.count ?? 0);
@@ -32,11 +37,15 @@ export function useNotifications() {
 
   // جلب القائمة كاملة عند فتح الـ dropdown — دايماً يحاول بغض النظر عن الـ polling
   const fetchList = useCallback(async () => {
+    // تأكد إن المستخدم logged in
+    if (typeof window !== "undefined") {
+      const raw = localStorage.getItem("auth_user");
+      if (!raw) { setNotifications([]); setLoading(false); return; }
+    }
     setLoading(true);
     try {
       const list = await api.notifications.list();
       const arr = Array.isArray(list) ? list : [];
-      console.log("[Notifications]", arr.map(n => ({ id: n.id, isRead: n.isRead, title: n.title })));
       setNotifications(arr);
       setUnreadCount(arr.filter(n => !n.isRead).length ?? 0);
     } catch {
