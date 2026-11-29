@@ -459,8 +459,14 @@ export const api = {
       request<ShareholderFinanceReportDto>(`/Finances/shareholders-report/${shareholderId}`),
     updateCreditBalance: (shareholderId: number, unitId: number, data: { amount: number; notes?: string | null }) =>
       request<void>(`/Finances/shareholders-report/credit-balance`, {
-        method: "POST",
-        body: JSON.stringify({ shareholderId, unitId, ...data }),
+        method: "PUT",
+        body: JSON.stringify({
+          shareholderId,
+          unitId,
+          creditBalance: data.amount,
+          resetToAuto:   false,
+          notes:         data.notes ?? null,
+        }),
       }),
     // مصاريف المساهم مع تفاصيل الجرود — الـ API الجديد
     myProjectExpenses: (shareholderId: number) =>
