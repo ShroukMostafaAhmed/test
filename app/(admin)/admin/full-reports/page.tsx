@@ -120,13 +120,16 @@ export default function FullReportsPage() {
   ];
 
   /* ── عنوان الطباعة الديناميكي ── */
-  const printTitle = mode === "shareholders"
-    ? selectedSh
-      ? (shareholders.find(s => String(s.id) === selectedSh)?.fullName ?? `مساهم #${selectedSh}`)
-      : "جميع المساهمين"
-    : selectedUnit
-      ? (units.find(u => String(u.id) === selectedUnit)?.name ?? units.find(u => String(u.id) === selectedUnit)?.code ?? `مشروع #${selectedUnit}`)
-      : "جميع المشاريع";
+  const printTitle = [
+    mode === "shareholders"
+      ? selectedSh
+        ? (shareholders.find(s => String(s.id) === selectedSh)?.fullName ?? `مساهم #${selectedSh}`)
+        : "جميع المساهمين"
+      : selectedUnit
+        ? (units.find(u => String(u.id) === selectedUnit)?.name ?? units.find(u => String(u.id) === selectedUnit)?.code ?? `مشروع #${selectedUnit}`)
+        : "جميع المشاريع",
+    new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }),
+  ].filter(Boolean).join(" | ");
 
   const printSubtitle = mode === "shareholders" ? "التقرير الشامل — المساهمين" : "التقرير الشامل — المشاريع";
 

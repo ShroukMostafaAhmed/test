@@ -23,9 +23,11 @@ export function formatNumber(n: number): string {
 }
 
 export function formatCurrency(n: number): string {
-  return new Intl.NumberFormat("ar-EG", {
+  const formatted = new Intl.NumberFormat("ar-EG", {
     style: "currency",
     currency: "EGP",
     minimumFractionDigits: 0,
   }).format(n);
+  // مسافة غير قابلة للكسر بين الرقم وج.م. عشان ميتقسموش على سطرين
+  return formatted.replace(/[\s\u202f\u00a0]/g, "\u00A0");
 }

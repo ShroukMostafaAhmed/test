@@ -67,6 +67,15 @@ export default function ShareholderFinancePage() {
     ? (data?.totalCreditBalance ?? 0)
     : (filteredProjects[0]?.creditBalance ?? 0);
 
+  // printInfo لازم يكون قبل أي early return
+  const printInfo = useMemo(() => {
+    const name = user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : "");
+    const projectName = selectedUnitId === "all"
+      ? "كل المشاريع"
+      : (data?.projects?.find(p => p.unitId === selectedUnitId)?.unitName ?? `مشروع ${selectedUnitId}`);
+    return [name, projectName].filter(Boolean).join(" | ");
+  }, [user, shareholderId, data, selectedUnitId]);
+
   if (loading) return (
     <DashboardShell title="الماليه">
       <div className="space-y-4">
@@ -79,7 +88,7 @@ export default function ShareholderFinancePage() {
   );
 
   return (
-    <DashboardShell title="الماليه" printName={user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : undefined)}>
+    <DashboardShell title="الماليه" printName={printInfo}>
       <PageHeader title="وضعي المالي"
         subtitle="ديونك ومدفوعاتك في كل مشروع"
         actions={
@@ -158,7 +167,7 @@ export default function ShareholderFinancePage() {
             const totalShare   = p.expenses.reduce((s, f) => s + f.shareholderShareAmount, 0);
 
             return (
-              <div key={p.unitId} className="rounded-2xl border overflow-hidden" style={cStyle()}>
+              <div key={p.unitId} className={`rounded-2xl border overflow-hidden ${isOpen ? "print-allow-break" : ""}`} style={cStyle()}>
                 {/* header */}
                 <div className="flex items-center gap-4 px-5 py-4 cursor-pointer"
                   style={{ background: isOpen ? "rgba(99,102,241,.04)" : "transparent" }}
@@ -345,7 +354,7 @@ export default function ShareholderFinancePage() {
                       </div>
 
                       {/* بحث */}
-                      <div className="px-3 py-2 border-b" style={{ borderColor: "var(--card-border)" }}>
+                      <div className="px-3 py-2 border-b no-print" style={{ borderColor: "var(--card-border)" }}>
                         <div className="relative">
                           <input
                             value={expSearch[p.unitId] ?? ""}

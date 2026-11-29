@@ -1081,3 +1081,20 @@ export interface MyProjectPaymentsResponseDto {
   projects:         MyProjectPaymentDto[];
   totalPaidAmount:  number;
 }
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+export interface NotificationDto {
+  id:              number;
+  title:           string;
+  body?:           string | null;
+  type?:           string | null;
+  isRead:          boolean;
+  createdAt:       string;
+  relatedEntityId?: number | null;
+  relatedUrl?:     string | null;
+}
+
+export interface UnreadCountDto {
+  count: number;
+}

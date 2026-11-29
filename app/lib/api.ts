@@ -457,6 +457,11 @@ export const api = {
       request<ShareholderFinanceReportDto[]>("/Finances/shareholders-report"),
     shareholderReport: (shareholderId: number) =>
       request<ShareholderFinanceReportDto>(`/Finances/shareholders-report/${shareholderId}`),
+    updateCreditBalance: (shareholderId: number, unitId: number, data: { amount: number; notes?: string | null }) =>
+      request<void>(`/Finances/shareholders-report/credit-balance`, {
+        method: "POST",
+        body: JSON.stringify({ shareholderId, unitId, ...data }),
+      }),
     // مصاريف المساهم مع تفاصيل الجرود — الـ API الجديد
     myProjectExpenses: (shareholderId: number) =>
       request<import("./types").MyProjectExpensesResponseDto>(
@@ -596,5 +601,17 @@ export const api = {
       if (params.folderName)                  q.set("folderName",    params.folderName);
       return request<void>(`/ShareholderContracts/delete-folder?${q}`, { method: "DELETE" });
     },
+  },
+
+  // ─── Notifications ──────────────────────────────────────────────────────────
+  notifications: {
+    list: () =>
+      request<import("./types").NotificationDto[]>("/Notifications"),
+    unreadCount: () =>
+      request<import("./types").UnreadCountDto>("/Notifications/unread-count"),
+    markRead: (id: number) =>
+      request<void>(`/Notifications/${id}/read`, { method: "PUT" }),
+    markAllRead: () =>
+      request<void>("/Notifications/read-all", { method: "PUT" }),
   },
 };

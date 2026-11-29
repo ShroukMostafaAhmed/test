@@ -143,6 +143,14 @@ export default function AdminExpensesPage() {
     );
   });
 }, [transactions, search, filterByName]);
+
+  const printName = useMemo(() => {
+    const catName = activeCatId === "all" || activeCatId === null
+      ? "كل التصنيفات"
+      : (categories.find(c => c.id === activeCatId)?.name ?? "");
+    const today = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    return [catName, today].filter(Boolean).join(" | ");
+  }, [activeCatId, categories]);
   const getType = (t: FinancialTransactionDto): TransactionType =>
     normalizeType(t.transactionType ?? t.type ?? TransactionType.Expense);
 
@@ -224,7 +232,7 @@ export default function AdminExpensesPage() {
   }
 
   return (
-    <DashboardShell title="المصاريف والإيرادات">
+    <DashboardShell title="المصاريف والإيرادات" printName={printName}>
       <PageHeader
         title="المصاريف والإيرادات"
         subtitle="اختر تصنيفاً لعرض حركاته"

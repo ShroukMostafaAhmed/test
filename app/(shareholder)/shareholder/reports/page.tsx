@@ -48,8 +48,17 @@ export default function ShareholderReportsPage() {
     return units.filter((u) => ids.has(u.id));
   }, [reportData, units]);
 
+  const myUnitNames = useMemo(() =>
+    myUnits.map(u => u.name ?? u.code ?? `مشروع ${u.id}`).join(" · ")
+  , [myUnits]);
+
+  const printInfo = useMemo(() => {
+    const name = user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : "");
+    return [name, myUnitNames].filter(Boolean).join(" | ");
+  }, [user, shareholderId, myUnitNames]);
+
   return (
-    <DashboardShell title="التقارير" printName={user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : undefined)}>
+    <DashboardShell title="التقارير" printName={printInfo}>
       <PageHeader
         title="تقاريري"
         subtitle="تقارير مبيعاتي (للعرض والطباعة)"

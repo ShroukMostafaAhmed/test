@@ -268,11 +268,13 @@ main { animation: fadeUp 0.3s ease both; }
   font-size: 12px !important;
 }
 
-/* ── Page setup (A4) ──────────────────────────────── */
-@page {
-  size: A4 portrait;
-  margin: 15mm 12mm 20mm;
-}
+/* ── الـ print-layout مخفي في الـ screen العادي ── */
+.print-layout,
+.print-layout > tbody,
+.print-layout > tbody > tr,
+.print-layout > tbody > tr > td { display: block; }
+.print-layout > thead,
+.print-layout > tfoot { display: none; }
 
 /* ── Print ────────────────────────────────────────── */
 @media print {
@@ -297,9 +299,10 @@ main { animation: fadeUp 0.3s ease both; }
   button:not(.print-btn)   { display: none !important; }
   .fixed, .sticky          { display: none !important; }
 
+  /* ── صفحة بدون هوامش => المتصفح يخفي header/footer بتوعه ── */
   @page {
     size: A4 portrait;
-    margin: 12mm 10mm 15mm;
+    margin: 0;
   }
 
   /* اجبر المتصفح يطبع الألوان */
@@ -423,8 +426,6 @@ main { animation: fadeUp 0.3s ease both; }
     border-radius: 8px !important;
     transform: none !important;
   }
-
-  /* الكارت الخارجي الكبير ممكن ينقسم (لو طويل) */
   .print-allow-break {
     break-inside: auto !important;
     page-break-inside: auto !important;
@@ -449,22 +450,102 @@ main { animation: fadeUp 0.3s ease both; }
     height: 0 !important;
   }
 
-  /* ── Print Header ── */
-  .print-header {
-    display: block !important;
-    text-align: center;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid #4338ca;
+  /* ── جدول الإطار: thead بيتكرر في كل ورقة ── */
+  .print-layout {
+    display: table !important;
+    width: 100%;
+    table-layout: fixed;
+    border: 0 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
   }
-  .print-header h1 {
-    font-size: 16pt;
-    color: #4338ca !important;
-    margin: 0 0 3px;
+  .print-layout > thead { display: table-header-group !important; }
+  .print-layout > tbody { display: table-row-group !important; }
+  .print-layout > tfoot { display: table-footer-group !important; }
+  .print-layout > thead > tr,
+  .print-layout > tbody > tr,
+  .print-layout > tfoot > tr {
+    display: table-row !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  .print-layout > thead > tr > th,
+  .print-layout > tbody > tr > td,
+  .print-layout > tfoot > tr > td {
+    display: table-cell !important;
+    border: 0 !important;
+    background: none !important;
+    padding: 0 !important;
+    font-size: 10pt !important;
+    font-weight: normal !important;
+    text-align: start !important;
+    white-space: normal !important;
+    color: inherit !important;
+  }
+  .print-layout > tbody > tr > td { padding: 0 10mm !important; }
+
+  /* ── الـ Header ── */
+  .print-page-header {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    direction: ltr;
+    margin: 0 10mm 6mm;
+    padding: 8mm 0 3mm;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .print-ph-date {
+    justify-self: start;
+    direction: ltr;
+    color: #000 !important;
+    font-weight: 700;
+    font-size: 9pt;
+    white-space: nowrap;
+  }
+  .print-ph-company {
+    justify-self: center;
     font-weight: 800;
+    color: #4338ca;
+    font-size: 18pt;
+    white-space: nowrap;
   }
-  .print-header p { font-size: 9pt; color: #64748b !important; margin: 0; }
-  .print-header p:last-child { font-size: 11pt !important; color: #1e293b !important; font-weight: 700 !important; }
+  .print-ph-name {
+    justify-self: end;
+    direction: rtl;
+    color: #1e293b;
+    font-weight: 700;
+    font-size: 9pt;
+    text-align: right;
+  }
+
+  /* ── شيل print-header من أول الصفحة ── */
+  .print-header { display: none !important; }
+
+  /* ── tfoot مرة واحدة ── */
+  tfoot { display: table-row-group; }
+
+  /* ── إصلاح تقطيع الأرقام ── */
+  td, th {
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+  }
+  td:first-child, th:first-child {
+    white-space: nowrap !important;
+    text-align: center !important;
+    width: 1%;
+  }
+  td.whitespace-nowrap, th.whitespace-nowrap { white-space: nowrap !important; }
+  .break-all {
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    white-space: nowrap !important;
+  }
+
+  /* ── كروت لا تنكسر إلا لو إذن صريح ── */
+  .print-allow-break {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
 
   /* ── Print Footer ── */
   .print-footer {
@@ -472,8 +553,7 @@ main { animation: fadeUp 0.3s ease both; }
     text-align: center;
     font-size: 7.5pt;
     color: #94a3b8 !important;
-    border-top: 1px solid #e2e8f0;
-    padding-top: 5px;
     margin-top: 16px;
   }
+  .print-footer hr { display: block !important; }
 }

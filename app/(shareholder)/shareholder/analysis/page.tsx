@@ -68,7 +68,10 @@ export default function ShareholderAnalysisPage() {
   );
 
   return (
-    <DashboardShell title="التحليلات" printName={user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : undefined)}>
+    <DashboardShell title="التحليلات" printName={[
+      user?.name ?? (shareholderId ? `مساهم #${shareholderId}` : ""),
+      unitGroups.map(g => g.name).join(" · "),
+    ].filter(Boolean).join(" | ")}>
       <PageHeader title="تحليلاتي" subtitle="نظرة تحليلية على محفظتك العقارية" />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

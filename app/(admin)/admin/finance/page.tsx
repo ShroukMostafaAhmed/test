@@ -124,6 +124,18 @@ export default function AdminFinancePage() {
   const [payForm,  setPayForm]  = useState({ ...EMPTY_PAY });
   const [paySaving,setPaySaving]= useState(false);
   const [payErr,   setPayErr]   = useState("");
+  const [showCreditModal, setShowCreditModal] = useState(false);
+  const [creditTarget,    setCreditTarget]    = useState<{
+    shareholderId:   number;
+    shareholderName: string | null;
+    unitId:          number;
+    unitName:        string | null;
+    maxCredit:       number;
+  } | null>(null);
+  const [creditAmount, setCreditAmount] = useState("");
+  const [creditNotes,  setCreditNotes]  = useState("");
+  const [creditSaving, setCreditSaving] = useState(false);
+  const [creditErr,    setCreditErr]    = useState("");
 
   useEffect(() => {
     if (!luUnits && units.length > 0 && activeUnitId === null) setActiveUnitId(units[0].id);
@@ -236,6 +248,27 @@ async function handlePay(e: React.FormEvent) {
       await loadFinances();
     } catch (err) { setPayErr((err as Error).message); }
     finally { setPaySaving(false); }
+  }
+
+  async function handleCreditWithdraw(e: React.FormEvent) {
+    e.preventDefault();
+    if (!creditTarget) return;
+    const newAmt = parseFloat(creditAmount);
+    if (isNaN(newAmt) || newAmt < 0)              { setCreditErr("أدخل رقم صحيح"); return; }
+    if (newAmt > creditTarget.maxCredit + 0.01)   { setCreditErr(`الرقم الجديد أكبر من الرصيد الحالي (${formatCurrency(creditTarget.maxCredit)})`); return; }
+    setCreditSaving(true); setCreditErr("");
+    try {
+      await api.finances.updateCreditBalance(
+        creditTarget.shareholderId,
+        creditTarget.unitId,
+        { amount: newAmt, notes: creditNotes || null }
+      );
+      setShowCreditModal(false);
+      setCreditAmount(""); setCreditNotes("");
+      setShReport([]);
+      setShFinancesLoaded({});
+    } catch (err) { setCreditErr((err as Error).message); }
+    finally { setCreditSaving(false); }
   }
 
   const filtered = useMemo(() => {
@@ -359,7 +392,18 @@ async function handlePay(e: React.FormEvent) {
   ];
 
   return (
-    <DashboardShell title="الماليه">
+    <DashboardShell title="الماليه" printName={[
+      activeTab === "shareholders"
+        ? (shFilterId !== "all"
+            ? (shReport.find(s => s.shareholderId === shFilterId)?.shareholderName
+              ?? shareholders.find(s => s.id === shFilterId)?.fullName
+              ?? "")
+            : "كل المساهمين")
+        : (activeUnitId !== "all" && activeUnitId !== null
+            ? (units.find(u => u.id === activeUnitId)?.name ?? units.find(u => u.id === activeUnitId)?.code ?? "")
+            : "كل المشاريع"),
+      new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" }),
+    ].filter(Boolean).join(" | ")}>
       <PageHeader title="الماليه" subtitle="متابعة المديونيات والمدفوعات لكل مشروع ومساهم" />
 
       {/* ══ Tabs ══ */}
@@ -977,13 +1021,40 @@ async function handlePay(e: React.FormEvent) {
                                   { label: "المديونية",   value: u.owedAmount,  clr: "#ef4444" },
                                   { label: "اتسدد",       value: u.paidAmount,  clr: "#10b981" },
                                   { label: "باقي الدين",  value: u.debtAmount,  clr: uDebt ? "#f59e0b" : "#10b981" },
-                                  ...(uCredit > 0.009 ? [{ label: "رصيدي", value: uCredit, clr: "#0ea5e9" }] : []),
                                 ].map(({ label, value, clr }) => (
                                   <div key={label} className="rounded-lg p-2.5 flex items-center justify-between sm:block sm:text-center" style={{ background: `${clr}10` }}>
                                     <p className="text-[11px] font-medium sm:mb-1" style={{ color: "var(--muted)" }}>{label}</p>
                                     <p className="text-sm font-bold" style={{ color: clr }}>{formatCurrency(value)}</p>
                                   </div>
                                 ))}
+                                {/* كارت الرصيد مع زرار السحب */}
+                                {uCredit > 0.009 && (
+                                  <div className="rounded-lg p-2.5" style={{ background: "rgba(14,165,233,.1)" }}>
+                                    <div className="flex items-center justify-between mb-1">
+                                      <p className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>رصيدي</p>
+                                      <button
+                                        onClick={() => {
+                                          setCreditTarget({
+                                            shareholderId:   sh.shareholderId,
+                                            shareholderName: sh.shareholderName ?? null,
+                                            unitId:          u.unitId,
+                                            unitName:        u.unitName ?? null,
+                                            maxCredit:       uCredit,
+                                          });
+                                          setCreditAmount(""); setCreditNotes(""); setCreditErr("");
+                                          setShowCreditModal(true);
+                                        }}
+                                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg transition-all"
+                                        style={{ background: "rgba(14,165,233,.25)", color: "#0ea5e9", border: "1px solid rgba(14,165,233,.3)" }}
+                                        onMouseEnter={e => e.currentTarget.style.background = "rgba(14,165,233,.4)"}
+                                        onMouseLeave={e => e.currentTarget.style.background = "rgba(14,165,233,.25)"}
+                                      >
+                                        تعديل
+                                      </button>
+                                    </div>
+                                    <p className="text-sm font-bold text-center" style={{ color: "#0ea5e9" }}>{formatCurrency(uCredit)}</p>
+                                  </div>
+                                )}
                               </div>
 
                               {/* ── سطر تجميعي ── */}
@@ -1047,9 +1118,13 @@ async function handlePay(e: React.FormEvent) {
                                   auditPaidPool = Math.max(0, auditPaidPool - paid);
                                   const debt    = Math.max(0, owed - paid);
                                   const settled = debt <= 0.009;
-                                  return { audit: a, owed, paid, debt, settled, isEstimate };
+                                  // بيانات قبل/بعد الإدارة من shareholders report
+                                  const repAudit = u.audits?.find(ra => (ra.auditId) === a.id);
+                                  const beforeMgmt = (repAudit as { shareholderAuditBaseShare?: number | null })?.shareholderAuditBaseShare ?? repAudit?.shareholderAuditShare ?? null;
+                                  const afterMgmt  = repAudit?.shareholderAuditShare ?? null;
+                                  const totalExp   = a.totalExpenses;
+                                  return { audit: a, owed, paid, debt, settled, isEstimate, beforeMgmt, afterMgmt, totalExp };
                                 });
-
                                 // الجرد المفتوح — نحسب نصيب المساهم من المصاريف الحالية
                                 let pendingOwed = 0;
                                 if (pendingAudit) {
@@ -1066,11 +1141,17 @@ async function handlePay(e: React.FormEvent) {
                                   <div className="space-y-2 mt-3">
 
                                   {/* ── الجرد المفتوح ── */}
-                                  {pendingAudit && (
-                                    <div className="rounded-lg overflow-hidden border"
+                                  {pendingAudit && (() => {
+                                    // بيانات قبل/بعد الإدارة من shareholders report للجرد المفتوح
+                                    const repPending = u.audits?.find(ra => ra.auditId === pendingAudit.id);
+                                    const pBeforeMgmt = (repPending as { shareholderAuditBaseShare?: number | null })?.shareholderAuditBaseShare ?? repPending?.shareholderAuditShare ?? null;
+                                    const pAfterMgmt  = repPending?.shareholderAuditShare ?? null;
+                                    const pPaid       = repPending?.shareholderAuditPaid ?? 0;
+                                    return (
+                                    <div className="rounded-xl border overflow-hidden"
                                       style={{ borderColor: "rgba(245,158,11,.35)" }}>
-                                      <div className="px-3 py-2 flex items-center justify-between"
-                                        style={{ background: "rgba(245,158,11,.08)" }}>
+                                      <div className="px-3 py-2.5 flex items-center justify-between"
+                                        style={{ background: "rgba(245,158,11,.07)" }}>
                                         <span className="text-[11px] font-semibold flex items-center gap-1.5" style={{ color: "#f59e0b" }}>
                                           ⏳ {pendingAudit.name} — جاري الآن
                                         </span>
@@ -1078,22 +1159,26 @@ async function handlePay(e: React.FormEvent) {
                                           من {formatDate(pendingAudit.fromDate)}
                                         </span>
                                       </div>
-                                      <div className="px-3 py-3 flex flex-wrap gap-3 items-center">
-                                        <div className="flex-1 min-w-0">
-                                          <p className="text-[10px] mb-0.5" style={{ color: "var(--muted)" }}>إجمالي مصاريف الجرد حتى الآن</p>
-                                          <p className="text-sm font-bold" style={{ color: "#ef4444" }}>{formatCurrency(pendingAudit.totalExpenses)}</p>
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                          <p className="text-[10px] mb-0.5" style={{ color: "var(--muted)" }}>نصيب {sh.shareholderName ?? ""} ({(u.sharePercentage ?? 0).toFixed(4).replace(/\.?0+$/, '')}%)</p>
-                                          <p className="text-sm font-bold" style={{ color: "#f59e0b" }}>{formatCurrency(pendingOwed)}</p>
-                                        </div>
-                                        <span className="text-[10px] px-2 py-1 rounded-full font-semibold"
-                                          style={{ background: "rgba(245,158,11,.12)", color: "#f59e0b", whiteSpace: "nowrap" }}>
-                                          لم يُقفل بعد
-                                        </span>
+                                      <div className="grid grid-cols-2 sm:grid-cols-4"
+                                        style={{ borderTop: "1px solid rgba(245,158,11,.2)" }}>
+                                        {[
+                                          { label: "إجمالي المصاريف",        value: pendingAudit.totalExpenses, clr: "#ef4444", nullable: false },
+                                          { label: "تصيبك (قبل الإدارة)",    value: pBeforeMgmt ?? pendingOwed, clr: "#6366f1", nullable: pBeforeMgmt == null },
+                                          { label: "تصيبك (بعد الإدارة)",    value: pAfterMgmt  ?? pendingOwed, clr: "#f59e0b", nullable: false },
+                                          { label: "دفع",                     value: pPaid,                      clr: "#10b981", nullable: false },
+                                        ].map(({ label, value, clr, nullable }, i) => (
+                                          <div key={label} className="p-2 text-center overflow-hidden"
+                                            style={{ borderRight: i > 0 ? "1px solid rgba(245,158,11,.15)" : "none" }}>
+                                            <p className="text-[10px]" style={{ color: "var(--muted)" }}>{label}</p>
+                                            <p className="text-xs font-bold break-all" style={{ color: clr }}>
+                                              {nullable ? "—" : formatCurrency(value as number)}
+                                            </p>
+                                          </div>
+                                        ))}
                                       </div>
                                     </div>
-                                  )}
+                                    );
+                                  })()}
 
                                   {/* ── الجرود المقفولة ── */}
                                   {closedAudits.length > 0 && (
@@ -1106,37 +1191,46 @@ async function handlePay(e: React.FormEvent) {
                                       </span>
                                     </div>
                                     <div className="overflow-x-auto">
-                                    <table className="w-full text-xs" style={{ minWidth: 380 }}>
+                                    <table className="w-full text-xs" style={{ minWidth: 500 }}>
                                       <thead>
-                                        <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
-                                          {["الجرد", "الفترة", "المطلوب", "المسدَّد", "المتبقي", ""].map((h, i) => (
+                                        <tr style={{ borderBottom: "1px solid var(--card-border)", background: "rgba(128,128,128,.03)" }}>
+                                          {["الجرد", "الفترة", "إجمالي المصاريف", "تصيبك (قبل الإدارة)", "تصيبك (بعد الإدارة)", "دفع", "متبقي", ""].map((h, i) => (
                                             <th key={i} style={{ padding: "6px 10px", color: "var(--muted)", fontWeight: 600, textAlign: i === 0 ? "right" : "center", fontSize: 10, whiteSpace: "nowrap" }}>{h}</th>
                                           ))}
                                         </tr>
                                       </thead>
                                       <tbody>
-                                        {auditRows.map(({ audit: a, owed, paid, debt, settled, isEstimate }) => (
+                                        {auditRows.map(({ audit: a, owed, paid, debt, settled, isEstimate, beforeMgmt, afterMgmt, totalExp }) => (
                                           <tr key={a.id} style={{ borderBottom: "1px solid var(--card-border)" }}>
-                                            <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600 }}>
+                                            <td style={{ padding: "8px 10px", color: "var(--foreground)", fontWeight: 600, whiteSpace: "nowrap" }}>
                                               {a.name}
                                             </td>
                                             <td style={{ padding: "8px 10px", color: "var(--muted)", textAlign: "center", whiteSpace: "nowrap" }}>
-                                              {formatDate(a.fromDate)} — {formatDate(a.toDate)}
+                                              {formatDate(a.fromDate)}{a.toDate ? ` — ${formatDate(a.toDate)}` : ""}
                                             </td>
-                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
-                                              {formatCurrency(owed)}
-                                              {isEstimate && (
-                                                <span
-                                                  title="تقديري — لسه مفيش بيانات توزيع دقيقة من الجرد"
-                                                  style={{ color: "#f59e0b", fontSize: 10, marginRight: 2 }}>
-                                                  *
+                                            {/* إجمالي المصاريف */}
+                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center", whiteSpace: "nowrap" }}>
+                                              {formatCurrency(totalExp)}
+                                            </td>
+                                            {/* تصيبك قبل الإدارة */}
+                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#6366f1", textAlign: "center", whiteSpace: "nowrap" }}>
+                                              {beforeMgmt != null ? formatCurrency(beforeMgmt) : (
+                                                <span>
+                                                  {formatCurrency(owed)}
+                                                  {isEstimate && <span title="تقديري" style={{ color: "#f59e0b", marginRight: 2 }}>*</span>}
                                                 </span>
                                               )}
                                             </td>
-                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#10b981", textAlign: "center" }}>
+                                            {/* تصيبك بعد الإدارة */}
+                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center", whiteSpace: "nowrap" }}>
+                                              {afterMgmt != null ? formatCurrency(afterMgmt) : formatCurrency(owed)}
+                                            </td>
+                                            {/* دفع */}
+                                            <td style={{ padding: "8px 10px", fontWeight: 700, color: "#10b981", textAlign: "center", whiteSpace: "nowrap" }}>
                                               {formatCurrency(paid)}
                                             </td>
-                                            <td style={{ padding: "8px 10px", fontWeight: 800, textAlign: "center",
+                                            {/* متبقي */}
+                                            <td style={{ padding: "8px 10px", fontWeight: 700, textAlign: "center", whiteSpace: "nowrap",
                                               color: settled ? "#10b981" : "#f59e0b" }}>
                                               {settled ? "✓ مسدَّد" : formatCurrency(debt)}
                                             </td>
@@ -1166,7 +1260,13 @@ async function handlePay(e: React.FormEvent) {
                                         <tr style={{ borderTop: "2px solid var(--card-border)", background: "rgba(128,128,128,.04)" }}>
                                           <td colSpan={2} style={{ padding: "7px 10px", fontWeight: 700, fontSize: 11, color: "var(--foreground)" }}>الإجمالي</td>
                                           <td style={{ padding: "7px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
-                                            {formatCurrency(totalOwed)}
+                                            {formatCurrency(auditRows.reduce((s, r) => s + r.totalExp, 0))}
+                                          </td>
+                                          <td style={{ padding: "7px 10px", fontWeight: 700, color: "#6366f1", textAlign: "center" }}>
+                                            {formatCurrency(auditRows.reduce((s, r) => s + (r.beforeMgmt ?? r.owed), 0))}
+                                          </td>
+                                          <td style={{ padding: "7px 10px", fontWeight: 700, color: "#ef4444", textAlign: "center" }}>
+                                            {formatCurrency(auditRows.reduce((s, r) => s + (r.afterMgmt ?? r.owed), 0))}
                                           </td>
                                           <td style={{ padding: "7px 10px", fontWeight: 700, color: "#10b981", textAlign: "center" }}>
                                             {formatCurrency(totalPaid)}
@@ -1454,6 +1554,87 @@ async function handlePay(e: React.FormEvent) {
             إلغاء
           </button>
         </div>
+      </Modal>
+
+      {/* ════ مودال سحب الرصيد الدائن ════ */}
+      <Modal open={showCreditModal} onClose={() => setShowCreditModal(false)}
+        title={creditTarget ? `تعديل رصيد — ${creditTarget.shareholderName ?? ""} / ${creditTarget.unitName ?? ""}` : "سحب رصيد"}
+        size="sm">
+        {creditTarget && (
+          <form onSubmit={handleCreditWithdraw} className="space-y-4">
+
+            {/* الرصيد المتاح */}
+            <div className="px-3.5 py-3 rounded-xl"
+              style={{ background: "rgba(14,165,233,.07)", border: "1px solid rgba(14,165,233,.2)" }}>
+              <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>الرصيد الدائن المتاح</p>
+              <p className="text-xl font-bold" style={{ color: "#0ea5e9" }}>
+                {formatCurrency(creditTarget.maxCredit)}
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>
+                {creditTarget.unitName} — يمكن التعديل لحد الوصول لـ 0
+              </p>
+            </div>
+
+            {/* المبلغ */}
+            <div>
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--foreground)" }}>
+                المبلغ الجديد للرصيد <span style={{ color: "#ef4444" }}>*</span>
+              </label>
+              <input
+                type="number" min="0" step="0.01"
+                max={creditTarget.maxCredit}
+                value={creditAmount}
+                onChange={e => setCreditAmount(e.target.value)}
+                placeholder="0"
+                className={`${ic} w-full`} style={iStyle()} required
+              />
+              {creditAmount !== "" && !isNaN(parseFloat(creditAmount)) && (
+                <p className="text-[11px] mt-1.5 flex items-center gap-1.5" style={{ color: "var(--muted)" }}>
+                  سيُخصم من الرصيد:
+                  <span style={{ color: "#ef4444", fontWeight: 700 }}>
+                    {formatCurrency(Math.max(0, creditTarget.maxCredit - parseFloat(creditAmount)))}
+                  </span>
+                  ← رصيد جديد:
+                  <span style={{ color: "#0ea5e9", fontWeight: 700 }}>
+                    {formatCurrency(parseFloat(creditAmount))}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {/* ملاحظات */}
+            <div>
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: "var(--foreground)" }}>
+                السبب / الملاحظات
+              </label>
+              <input
+                type="text"
+                value={creditNotes}
+                onChange={e => setCreditNotes(e.target.value)}
+                placeholder="مثلاً: سحب نهاية مشروع، تسوية خارجية..."
+                className={`${ic} w-full`} style={iStyle()}
+              />
+            </div>
+
+            {creditErr && (
+              <p className="text-xs px-3 py-2 rounded-lg" style={{ background: "rgba(239,68,68,.1)", color: "#ef4444" }}>
+                {creditErr}
+              </p>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button type="submit" disabled={creditSaving}
+                className="flex-1 py-2.5 rounded-xl text-sm font-semibold text-white disabled:opacity-60"
+                style={{ background: "linear-gradient(135deg,#0ea5e9,#0284c7)" }}>
+                {creditSaving ? "جاري..." : "تأكيد "}
+              </button>
+              <button type="button" onClick={() => setShowCreditModal(false)}
+                className="flex-1 py-2.5 rounded-xl text-sm font-medium border" style={cStyle()}>
+                إلغاء
+              </button>
+            </div>
+          </form>
+        )}
       </Modal>
 
     </DashboardShell>
