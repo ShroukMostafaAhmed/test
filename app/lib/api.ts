@@ -21,7 +21,7 @@ import {
 } from "./mock-data";
 
 const BASE_URL = typeof window === "undefined"
-  ? "https://contributorapi.runasp.net"
+  ? "https://shareholderdev.runasp.net"
   : "/api-proxy";
 
 // عنوان الـ FormData uploads — دايماً يستخدم الـ proxy

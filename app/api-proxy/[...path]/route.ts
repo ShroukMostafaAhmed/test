@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const BACKEND = "https://contributorapi.runasp.net/api";
+const BACKEND = "https://shareholderdev.runasp.net/api";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   return proxyRequest(req, await params);
